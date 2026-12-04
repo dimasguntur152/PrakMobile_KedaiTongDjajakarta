@@ -1,11 +1,38 @@
+
+import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
 import { styles } from "../styles";
 
+async function strongVibration() {
+  for (let i = 0; i < 3; i++) {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+
+    if (i < 2) {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+  }
+}
+
 export default function DetailPesanan() {
   const router = useRouter();
   const { name, price } = useLocalSearchParams();
+
+  async function handleConfirm() {
+    await strongVibration();
+
+    await Haptics.notificationAsync(
+      Haptics.NotificationFeedbackType.Success,
+    );
+
+    router.push({
+      pathname: "/pesanan-berhasil",
+      params: {
+        name: name,
+      },
+    });
+  }
 
   return (
     <View style={styles.detailContainer}>
@@ -17,20 +44,16 @@ export default function DetailPesanan() {
         <Text style={styles.detailPrice}>{price}</Text>
 
         <View style={styles.detailButtonRow}>
-          <Pressable style={styles.backButton} onPress={() => router.back()}>
+          <Pressable
+            style={styles.backButton}
+            onPress={() => router.back()}
+          >
             <Text style={styles.buttonText}>Kembali</Text>
           </Pressable>
 
           <Pressable
             style={styles.confirmButton}
-            onPress={() =>
-              router.push({
-                pathname: "/pesanan-berhasil",
-                params: {
-                  name: name,
-                },
-              })
-            }
+            onPress={handleConfirm}
           >
             <Text style={styles.buttonText}>Konfirmasi</Text>
           </Pressable>

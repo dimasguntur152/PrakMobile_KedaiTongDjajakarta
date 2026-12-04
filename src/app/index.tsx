@@ -1,3 +1,5 @@
+
+import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -22,20 +24,26 @@ import { getIcedCoffee } from "../services/coffeeService";
 import { styles } from "../styles";
 import type { Coffee } from "../types/coffee";
 
+async function strongVibration() {
+  for (let i = 0; i < 3; i++) {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
+
+    if (i < 2) {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+  }
+}
+
 export default function Index() {
   const router = useRouter();
-
-  // Mengambil data autentikasi dari AuthContext
   const { session, user, loading } = useAuth();
 
-  // Memantau perubahan data autentikasi
   useEffect(() => {
     console.log("Session:", session);
     console.log("User:", user);
     console.log("Loading:", loading);
   }, [session, user, loading]);
 
-  // Mengambil nama dan email pengguna
   const displayName =
     user?.user_metadata?.callsign ||
     user?.user_metadata?.full_name ||
@@ -55,11 +63,11 @@ export default function Index() {
 
   async function handleSignOut() {
     try {
+      await strongVibration();
+
       const { error } = await supabase.auth.signOut();
 
-      if (error) {
-        throw error;
-      }
+      if (error) throw error;
 
       router.replace("/login");
     } catch (error) {
@@ -76,7 +84,6 @@ export default function Index() {
       setCoffeeError("");
 
       const result = await getIcedCoffee();
-
       const data = await validateCoffeeData(result);
 
       setIcedCoffees(data);
@@ -109,9 +116,7 @@ export default function Index() {
       <View style={styles.menuCard} key={coffee.id}>
         <View style={styles.menuInfo}>
           <Text style={styles.menuName}>{coffee.name}</Text>
-
           <Text style={styles.menuPrice}>${coffee.price.toFixed(2)}</Text>
-
           <Text style={styles.profileEmail}>
             {coffee.type === "hot" ? "Kopi Panas" : "Minuman Dingin"}
           </Text>
@@ -132,15 +137,21 @@ export default function Index() {
           <Text style={styles.buttonText}>Pesan</Text>
         </Pressable>
       </View>
-
     );
   }
 
-  function goToMenu() {
+  async function goToMenu() {
+    await strongVibration();
+
     scrollViewRef.current?.scrollTo({
       y: menuPosition.current,
       animated: true,
     });
+  }
+
+  async function goToLocation() {
+    await strongVibration();
+    router.push("/lokasi-kedai");
   }
 
   return (
@@ -153,20 +164,20 @@ export default function Index() {
         style={styles.scrollView}
         showsVerticalScrollIndicator={false}
       >
-        {/* HEADER INFORMASI PENGGUNA */}
         <View style={styles.headerContainer}>
           <View style={styles.profileInfo}>
             <Text style={styles.profileName}>Halo, {displayName}!</Text>
-
             <Text style={styles.profileEmail}>{displayEmail}</Text>
           </View>
 
-          <Pressable style={styles.logoutButton} onPress={handleSignOut}>
+          <Pressable
+            style={styles.logoutButton}
+            onPress={handleSignOut}
+          >
             <Text style={styles.logoutButtonText}>logout</Text>
           </Pressable>
         </View>
 
-        {/* BERANDA UTAMA */}
         <View
           style={[
             styles.home,
@@ -190,17 +201,17 @@ export default function Index() {
             <Text style={styles.buttonText}>Lihat Menu</Text>
           </Pressable>
 
-          {/* ================= TAMBAHAN BARU: TOMBOL LOKASI ================= */}
-          <Pressable 
-            style={[styles.homeButton, { marginTop: 10, backgroundColor: '#D9822B' }]} 
-            onPress={() => router.push('/lokasi-kedai')}
+          <Pressable
+            style={[
+              styles.homeButton,
+              { marginTop: 10, backgroundColor: "#D9822B" },
+            ]}
+            onPress={goToLocation}
           >
             <Text style={styles.buttonText}>📍 Lihat Lokasi Kedai</Text>
           </Pressable>
-          {/* ================================================================= */}
         </View>
 
-        {/* DAFTAR MENU DARI API */}
         <View
           style={styles.menuSection}
           onLayout={(event) => {
