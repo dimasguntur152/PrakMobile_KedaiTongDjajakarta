@@ -1,4 +1,3 @@
-
 import { Stack } from "expo-router";
 import { ActivityIndicator, View } from "react-native";
 import { AuthProvider, useAuth } from "../contexts/AuthContext";
@@ -42,6 +41,15 @@ function RootNavigator() {
         <Stack.Screen
           name="detail-pesanan"
           options={{ headerShown: false }}
+        />
+
+        {/* 👇 PERBAIKANNYA DI SINI 👇 */}
+        <Stack.Screen 
+          name="lokasi-kedai" 
+          options={{ 
+            title: "Peta Lokasi Kedai",
+            headerBackTitle: "Back" // Ini akan mengubah tulisan "index" menjadi "Back"
+          }} 
         />
 
         <Stack.Screen

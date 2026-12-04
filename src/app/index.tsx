@@ -132,6 +132,7 @@ export default function Index() {
           <Text style={styles.buttonText}>Pesan</Text>
         </Pressable>
       </View>
+
     );
   }
 
@@ -188,6 +189,15 @@ export default function Index() {
           <Pressable style={styles.homeButton} onPress={goToMenu}>
             <Text style={styles.buttonText}>Lihat Menu</Text>
           </Pressable>
+
+          {/* ================= TAMBAHAN BARU: TOMBOL LOKASI ================= */}
+          <Pressable 
+            style={[styles.homeButton, { marginTop: 10, backgroundColor: '#D9822B' }]} 
+            onPress={() => router.push('/lokasi-kedai')}
+          >
+            <Text style={styles.buttonText}>📍 Lihat Lokasi Kedai</Text>
+          </Pressable>
+          {/* ================================================================= */}
         </View>
 
         {/* DAFTAR MENU DARI API */}
