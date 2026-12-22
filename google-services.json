@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "665882180061",
+    "project_id": "modul6-b066a",
+    "storage_bucket": "modul6-b066a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:665882180061:android:178fe0d25ffe7537eb1e34",
+        "android_client_info": {
+          "package_name": "com.dimasguntur.modul6"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAmmRuOZjpUiVsL4Dq7AS-6E-8hnCQeSzI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

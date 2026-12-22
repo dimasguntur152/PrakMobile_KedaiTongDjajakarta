@@ -11,6 +11,8 @@
       "icon": "./assets/expo.icon"
     },
     "android": {
+      "package": "com.dimasguntur.modul6",
+      "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -33,7 +35,8 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,
@@ -46,9 +49,9 @@
         }
       },
       "eas": {
-        "projectId": "2d063480-4398-4b77-9969-499592adc729"
+        "projectId": "e7c26a47-4850-4767-b6af-4798b20fdaf5"
       }
     },
-    "owner": "shafaazkira"
+    "owner": "dimas152"
   }
 }

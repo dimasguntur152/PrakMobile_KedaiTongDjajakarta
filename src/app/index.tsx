@@ -1,5 +1,5 @@
 import * as Haptics from "expo-haptics";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -41,6 +41,7 @@ async function strongVibration() {
 
 export default function Index() {
   const router = useRouter();
+  const { section } = useLocalSearchParams<{ section?: string }>();
   const { session, user, loading } = useAuth();
 
   useEffect(() => {
@@ -65,6 +66,21 @@ export default function Index() {
   const [filteredCoffees, setFilteredCoffees] = useState<Coffee[]>([]);
   const [loadingCoffee, setLoadingCoffee] = useState(true);
   const [coffeeError, setCoffeeError] = useState("");
+
+  // Mengarahkan pengguna ke bagian Daftar Menu
+  // ketika aplikasi dibuka melalui notifikasi promo.
+  useEffect(() => {
+    if (section !== "menu") return;
+
+    const frame = requestAnimationFrame(() => {
+      scrollViewRef.current?.scrollTo({
+        y: menuPosition.current,
+        animated: true,
+      });
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [section]);
 
   async function handleSignOut() {
     try {
@@ -162,16 +178,16 @@ export default function Index() {
   async function handleScheduleReminder() {
     try {
       const granted = await ensureNotificationPermission();
+
       if (!granted) {
-        Alert.alert(
-          "Izin Ditolak",
-          "Aktifkan notifikasi di pengaturan HP.",
-        );
+        Alert.alert("Izin Ditolak", "Aktifkan notifikasi di pengaturan HP.");
         return;
       }
+
       await setupNotificationChannel();
       await scheduleDailyPromoReminder();
       await strongVibration();
+
       Alert.alert(
         "Berhasil!",
         "Pengingat promo harian dijadwalkan pukul 12:00.",
@@ -185,10 +201,8 @@ export default function Index() {
     try {
       await cancelScheduledReminders();
       await strongVibration();
-      Alert.alert(
-        "Dibatalkan",
-        "Semua pengingat terjadwal telah dihapus.",
-      );
+
+      Alert.alert("Dibatalkan", "Semua pengingat terjadwal telah dihapus.");
     } catch (e: any) {
       Alert.alert("Gagal", e?.message ?? "Terjadi kesalahan.");
     }
@@ -215,10 +229,7 @@ export default function Index() {
             <Text style={styles.profileEmail}>{displayEmail}</Text>
           </View>
 
-          <Pressable
-            style={styles.logoutButton}
-            onPress={handleSignOut}
-          >
+          <Pressable style={styles.logoutButton} onPress={handleSignOut}>
             <Text style={styles.logoutButtonText}>logout</Text>
           </Pressable>
         </View>
@@ -290,7 +301,17 @@ export default function Index() {
         <View
           style={styles.menuSection}
           onLayout={(event) => {
-            menuPosition.current = event.nativeEvent.layout.y;
+            const y = event.nativeEvent.layout.y;
+            menuPosition.current = y;
+
+            if (section === "menu") {
+              requestAnimationFrame(() => {
+                scrollViewRef.current?.scrollTo({
+                  y,
+                  animated: true,
+                });
+              });
+            }
           }}
         >
           <Text style={styles.sectionTitle}>Daftar Menu</Text>
