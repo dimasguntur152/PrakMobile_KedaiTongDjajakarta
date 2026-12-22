@@ -1,8 +1,12 @@
-
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
+import {
+  ensureNotificationPermission,
+  scheduleOrderSuccessNotification,
+  setupNotificationChannel,
+} from "../lib/notifications";
 import { styles } from "../styles";
 
 async function strongVibration() {
@@ -25,6 +29,12 @@ export default function DetailPesanan() {
     await Haptics.notificationAsync(
       Haptics.NotificationFeedbackType.Success,
     );
+
+    const granted = await ensureNotificationPermission();
+    if (granted) {
+      await setupNotificationChannel();
+      await scheduleOrderSuccessNotification(String(name ?? "Minuman"));
+    }
 
     router.push({
       pathname: "/pesanan-berhasil",

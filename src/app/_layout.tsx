@@ -1,12 +1,23 @@
+import * as Notifications from "expo-notifications";
 import { Stack } from "expo-router";
-import { ActivityIndicator, View } from "react-native";
+import { ActivityIndicator, Platform, View } from "react-native";
 import { AuthProvider, useAuth } from "../contexts/AuthContext";
 
-// Mengatur akses halaman berdasarkan status login
+if (Platform.OS !== "web") {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowAlert: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+      shouldShowBanner: true,
+      shouldShowList: true,
+    }),
+  });
+}
+
 function RootNavigator() {
   const { session, loading } = useAuth();
 
-  // Menunggu pemeriksaan session selesai
   if (loading) {
     return (
       <View
@@ -23,7 +34,6 @@ function RootNavigator() {
 
   return (
     <Stack>
-      {/* Halaman yang boleh dibuka sebelum login */}
       <Stack.Protected guard={!session}>
         <Stack.Screen
           name="login"
@@ -31,7 +41,6 @@ function RootNavigator() {
         />
       </Stack.Protected>
 
-      {/* Halaman yang hanya boleh dibuka setelah login */}
       <Stack.Protected guard={!!session}>
         <Stack.Screen
           name="index"
@@ -43,13 +52,12 @@ function RootNavigator() {
           options={{ headerShown: false }}
         />
 
-        {/* 👇 PERBAIKANNYA DI SINI 👇 */}
-        <Stack.Screen 
-          name="lokasi-kedai" 
-          options={{ 
+        <Stack.Screen
+          name="lokasi-kedai"
+          options={{
             title: "Peta Lokasi Kedai",
-            headerBackTitle: "Back" // Ini akan mengubah tulisan "index" menjadi "Back"
-          }} 
+            headerBackTitle: "Back",
+          }}
         />
 
         <Stack.Screen
@@ -60,6 +68,14 @@ function RootNavigator() {
         <Stack.Screen
           name="demo"
           options={{ headerShown: false }}
+        />
+
+        <Stack.Screen
+          name="push"
+          options={{
+            title: "Push Token",
+            headerBackTitle: "Back",
+          }}
         />
       </Stack.Protected>
     </Stack>

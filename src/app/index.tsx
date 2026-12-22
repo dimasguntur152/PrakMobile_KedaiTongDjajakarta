@@ -1,4 +1,3 @@
-
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { useEffect, useRef, useState } from "react";
@@ -18,6 +17,12 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useAuth } from "../contexts/AuthContext";
+import {
+  cancelScheduledReminders,
+  ensureNotificationPermission,
+  scheduleDailyPromoReminder,
+  setupNotificationChannel,
+} from "../lib/notifications";
 import { supabase } from "../lib/supabase";
 import { validateCoffeeData } from "../services/coffeePromise";
 import { getIcedCoffee } from "../services/coffeeService";
@@ -154,6 +159,46 @@ export default function Index() {
     router.push("/lokasi-kedai");
   }
 
+  async function handleScheduleReminder() {
+    try {
+      const granted = await ensureNotificationPermission();
+      if (!granted) {
+        Alert.alert(
+          "Izin Ditolak",
+          "Aktifkan notifikasi di pengaturan HP.",
+        );
+        return;
+      }
+      await setupNotificationChannel();
+      await scheduleDailyPromoReminder();
+      await strongVibration();
+      Alert.alert(
+        "Berhasil!",
+        "Pengingat promo harian dijadwalkan pukul 12:00.",
+      );
+    } catch (e: any) {
+      Alert.alert("Gagal", e?.message ?? "Terjadi kesalahan.");
+    }
+  }
+
+  async function handleCancelReminder() {
+    try {
+      await cancelScheduledReminders();
+      await strongVibration();
+      Alert.alert(
+        "Dibatalkan",
+        "Semua pengingat terjadwal telah dihapus.",
+      );
+    } catch (e: any) {
+      Alert.alert("Gagal", e?.message ?? "Terjadi kesalahan.");
+    }
+  }
+
+  async function goToPush() {
+    await strongVibration();
+    router.push("/push");
+  }
+
   return (
     <SafeAreaView
       style={{ flex: 1, backgroundColor: "#FFF4E6" }}
@@ -209,6 +254,36 @@ export default function Index() {
             onPress={goToLocation}
           >
             <Text style={styles.buttonText}>📍 Lihat Lokasi Kedai</Text>
+          </Pressable>
+
+          <Pressable
+            style={[
+              styles.homeButton,
+              { marginTop: 10, backgroundColor: "#2E9B57" },
+            ]}
+            onPress={handleScheduleReminder}
+          >
+            <Text style={styles.buttonText}>⏰ Jadwalkan Pengingat Promo</Text>
+          </Pressable>
+
+          <Pressable
+            style={[
+              styles.homeButton,
+              { marginTop: 10, backgroundColor: "#777777" },
+            ]}
+            onPress={handleCancelReminder}
+          >
+            <Text style={styles.buttonText}>🛑 Batalkan Pengingat</Text>
+          </Pressable>
+
+          <Pressable
+            style={[
+              styles.homeButton,
+              { marginTop: 10, backgroundColor: "#4A2415" },
+            ]}
+            onPress={goToPush}
+          >
+            <Text style={styles.buttonText}>📲 Push Token</Text>
           </Pressable>
         </View>
 
