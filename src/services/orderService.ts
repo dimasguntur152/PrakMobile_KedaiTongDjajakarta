@@ -113,6 +113,7 @@ export async function updateOrderStatuses(
   updates: {
     payment_status?: PaymentStatus;
     order_status?: OrderStatus;
+    rejection_reason?: string | null;
   },
 ): Promise<OrderRecord> {
   const { data, error } = await supabase

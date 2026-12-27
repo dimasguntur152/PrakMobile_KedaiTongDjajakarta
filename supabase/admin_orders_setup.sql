@@ -150,9 +150,13 @@ CREATE TABLE IF NOT EXISTS public.orders (
   payment_proof_name TEXT,
   payment_status TEXT NOT NULL DEFAULT 'menunggu_konfirmasi' CHECK (payment_status IN ('menunggu_konfirmasi', 'lunas', 'dibatalkan')),
   order_status TEXT NOT NULL DEFAULT 'menunggu_konfirmasi' CHECK (order_status IN ('menunggu_konfirmasi', 'diproses', 'siap_diambil', 'selesai', 'dibatalkan')),
+  rejection_reason TEXT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE public.orders
+  ADD COLUMN IF NOT EXISTS rejection_reason TEXT;
 
 CREATE INDEX IF NOT EXISTS idx_orders_user_id ON public.orders (user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_created_at ON public.orders (created_at DESC);

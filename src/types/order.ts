@@ -30,6 +30,7 @@ export interface OrderRecord {
   payment_proof_name: string | null;
   payment_status: PaymentStatus;
   order_status: OrderStatus;
+  rejection_reason?: string | null;
   created_at: string;
   updated_at: string;
 }

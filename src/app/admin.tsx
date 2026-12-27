@@ -5,7 +5,9 @@ import {
   ActivityIndicator,
   Alert,
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -64,6 +66,7 @@ export default function AdminPanelScreen() {
   // Modal detail pesanan & bukti bayar
   const [detailOrder, setDetailOrder] = useState<OrderRecord | null>(null);
   const [proofOrder, setProofOrder] = useState<OrderRecord | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
   const [updatingOrderId, setUpdatingOrderId] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
@@ -127,19 +130,6 @@ export default function AdminPanelScreen() {
     [menus],
   );
   const outOfStockMenus = totalMenus - availableMenus;
-
-  const categoryStats = useMemo(() => {
-    return CATEGORY_LIST.map((cat) => {
-      const inCat = menus.filter((m) => m.category_id === cat.id);
-      const avail = inCat.filter((m) => m.status === "active").length;
-      return {
-        ...cat,
-        total: inCat.length,
-        available: avail,
-        ratio: inCat.length > 0 ? avail / inCat.length : 0,
-      };
-    });
-  }, [menus]);
 
   // Filter Menu & Pesanan
   const filteredMenus = useMemo(() => {
@@ -249,6 +239,16 @@ export default function AdminPanelScreen() {
   }
 
   // Aksi Kelola Pesanan
+  function openProofModal(order: OrderRecord) {
+    setRejectReason(order.rejection_reason ?? "");
+    setProofOrder(order);
+  }
+
+  function closeProofModal() {
+    setProofOrder(null);
+    setRejectReason("");
+  }
+
   async function handleConfirmPayment(order: OrderRecord) {
     try {
       setUpdatingOrderId(order.id);
@@ -256,10 +256,40 @@ export default function AdminPanelScreen() {
         payment_status: "lunas",
         order_status: "diproses",
       });
+      closeProofModal();
       await loadData();
     } catch (error) {
       Alert.alert(
         "Gagal Konfirmasi",
+        error instanceof Error ? error.message : "Terjadi kesalahan.",
+      );
+    } finally {
+      setUpdatingOrderId(null);
+    }
+  }
+
+  async function handleRejectPayment(order: OrderRecord, reason: string) {
+    const trimmedReason = reason.trim();
+    if (!trimmedReason) {
+      Alert.alert(
+        "Alasan Penolakan Diperlukan",
+        "Tuliskan informasi alasan penolakan agar customer mengetahuinya.",
+      );
+      return;
+    }
+
+    try {
+      setUpdatingOrderId(order.id);
+      await updateOrderStatuses(order.id, {
+        payment_status: "dibatalkan",
+        order_status: "dibatalkan",
+        rejection_reason: trimmedReason,
+      });
+      closeProofModal();
+      await loadData();
+    } catch (error) {
+      Alert.alert(
+        "Gagal Menolak Pembayaran",
         error instanceof Error ? error.message : "Terjadi kesalahan.",
       );
     } finally {
@@ -361,7 +391,7 @@ export default function AdminPanelScreen() {
             </View>
 
             <Pressable onPress={handleSignOut} style={styles.sidebarLogout}>
-              <Text style={styles.sidebarLogoutText}>↪ Keluar</Text>
+              <Text style={styles.sidebarLogoutText}>Keluar</Text>
             </Pressable>
           </View>
         ) : (
@@ -391,7 +421,7 @@ export default function AdminPanelScreen() {
                   </Text>
                 </Pressable>
                 <Pressable onPress={handleSignOut} style={styles.logoutIconBtn}>
-                  <Text style={styles.logoutIconText}>↪</Text>
+                  <Text style={styles.logoutIconText}>Keluar</Text>
                 </Pressable>
               </View>
             </View>
@@ -480,35 +510,6 @@ export default function AdminPanelScreen() {
                       </Text>
                       <Text style={styles.statHint}>Perlu diperbarui</Text>
                     </View>
-                  </View>
-
-                  <View style={styles.panelCard}>
-                    <Text style={styles.panelTitle}>
-                      Ketersediaan per kategori
-                    </Text>
-                    <Text style={styles.panelSub}>
-                      Ringkasan stok menu yang sedang ditampilkan ke customer.
-                    </Text>
-
-                    {categoryStats.map((cat) => (
-                      <View key={cat.id} style={styles.catRow}>
-                        <View style={styles.catInfo}>
-                          <Text style={styles.catName}>{cat.name}</Text>
-                          <Text style={styles.catCount}>{cat.total} menu</Text>
-                        </View>
-                        <View style={styles.progressTrack}>
-                          <View
-                            style={[
-                              styles.progressFill,
-                              { width: `${Math.round(cat.ratio * 100)}%` },
-                            ]}
-                          />
-                        </View>
-                        <Text style={styles.catRatio}>
-                          {cat.available}/{cat.total}
-                        </Text>
-                      </View>
-                    ))}
                   </View>
                 </View>
               )}
@@ -628,9 +629,6 @@ export default function AdminPanelScreen() {
                         Periksa bukti pembayaran dan perbarui status pesanan.
                       </Text>
                     </View>
-                    <Pressable onPress={loadData} style={styles.refreshBtn}>
-                      <Text style={styles.refreshBtnText}>↻</Text>
-                    </Pressable>
                   </View>
 
                   <View style={styles.panelCard}>
@@ -745,7 +743,7 @@ export default function AdminPanelScreen() {
                                 {/* BUKTI BAYAR */}
                                 <View style={styles.colBukti}>
                                   <Pressable
-                                    onPress={() => setProofOrder(order)}
+                                    onPress={() => openProofModal(order)}
                                     style={styles.proofBadge}
                                   >
                                     <Text style={styles.proofBadgeText}>
@@ -829,7 +827,7 @@ export default function AdminPanelScreen() {
                                   {order.payment_status ===
                                     "menunggu_konfirmasi" && (
                                     <Pressable
-                                      onPress={() => setProofOrder(order)}
+                                      onPress={() => openProofModal(order)}
                                       style={styles.actionBtnAmber}
                                     >
                                       <Text style={styles.actionBtnText}>
@@ -1027,9 +1025,20 @@ export default function AdminPanelScreen() {
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>
-              Detail {detailOrder?.order_number}
-            </Text>
+            <View style={styles.modalHeaderRow}>
+              <Text style={[styles.modalTitle, { marginBottom: 0, flex: 1 }]}>
+                Detail {detailOrder?.order_number}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Tutup detail pesanan"
+                onPress={() => setDetailOrder(null)}
+                style={styles.modalCloseBtn}
+                hitSlop={8}
+              >
+                <Text style={styles.modalCloseBtnText}>✕</Text>
+              </Pressable>
+            </View>
             <ScrollView style={{ maxHeight: 300 }}>
               {detailOrder?.items?.map((item, idx) => (
                 <View key={`${item.id}-${idx}`} style={styles.detailItemRow}>
@@ -1050,12 +1059,6 @@ export default function AdminPanelScreen() {
                 </View>
               ))}
             </ScrollView>
-            <Pressable
-              onPress={() => setDetailOrder(null)}
-              style={[styles.modalSaveBtn, { marginTop: 14 }]}
-            >
-              <Text style={styles.modalSaveText}>Tutup</Text>
-            </Pressable>
           </View>
         </View>
       </Modal>
@@ -1065,13 +1068,27 @@ export default function AdminPanelScreen() {
         visible={!!proofOrder}
         transparent
         animationType="fade"
-        onRequestClose={() => setProofOrder(null)}
+        onRequestClose={closeProofModal}
       >
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === "ios" ? "padding" : undefined}
+        >
           <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>
-              Bukti Bayar {proofOrder?.order_number}
-            </Text>
+            <View style={styles.modalHeaderRow}>
+              <Text style={[styles.modalTitle, { marginBottom: 0, flex: 1 }]}>
+                Bukti Bayar {proofOrder?.order_number}
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Tutup bukti pembayaran"
+                onPress={closeProofModal}
+                style={styles.modalCloseBtn}
+                hitSlop={8}
+              >
+                <Text style={styles.modalCloseBtnText}>✕</Text>
+              </Pressable>
+            </View>
             <Text style={styles.rowSub}>
               Customer: {proofOrder?.customer_name} •{" "}
               {formatRupiah(Number(proofOrder?.total_amount ?? 0))}
@@ -1089,42 +1106,71 @@ export default function AdminPanelScreen() {
               </Text>
             )}
 
-            {proofOrder && (
-              <View style={styles.proofActionRow}>
-                <Pressable
-                  disabled={updatingOrderId === proofOrder.id}
-                  onPress={async () => {
-                    const target = proofOrder;
-                    setProofOrder(null);
-                    await handleChangeOrderStatus(target, "dibatalkan");
-                  }}
-                  style={[styles.modalRejectBtn, { flex: 1 }]}
-                >
-                  <Text style={styles.modalSaveText}>Tolak</Text>
-                </Pressable>
+            {proofOrder?.payment_status === "menunggu_konfirmasi" && (
+              <>
+                <View style={styles.proofActionRow}>
+                  <Pressable
+                    disabled={updatingOrderId === proofOrder.id}
+                    onPress={() => handleRejectPayment(proofOrder, rejectReason)}
+                    style={[
+                      styles.modalRejectBtn,
+                      { flex: 1 },
+                      updatingOrderId === proofOrder.id && { opacity: 0.6 },
+                    ]}
+                  >
+                    <Text style={styles.modalSaveText}>Tolak</Text>
+                  </Pressable>
 
-                <Pressable
-                  disabled={updatingOrderId === proofOrder.id}
-                  onPress={async () => {
-                    const target = proofOrder;
-                    setProofOrder(null);
-                    await handleConfirmPayment(target);
-                  }}
-                  style={[styles.modalVerifyBtn, { flex: 1 }]}
-                >
-                  <Text style={styles.modalSaveText}>Verifikasi</Text>
-                </Pressable>
+                  <Pressable
+                    disabled={updatingOrderId === proofOrder.id}
+                    onPress={() => handleConfirmPayment(proofOrder)}
+                    style={[
+                      styles.modalVerifyBtn,
+                      { flex: 1 },
+                      updatingOrderId === proofOrder.id && { opacity: 0.6 },
+                    ]}
+                  >
+                    <Text style={styles.modalSaveText}>Verifikasi</Text>
+                  </Pressable>
+                </View>
+
+                <Text style={[styles.modalFieldLabel, { marginTop: 12 }]}>
+                  Alasan penolakan (dikirim ke customer jika ditolak)
+                </Text>
+                <TextInput
+                  style={styles.rejectReasonInput}
+                  placeholder="Contoh: Nominal transfer tidak sesuai atau bukti kurang jelas"
+                  placeholderTextColor="#9CA3AF"
+                  value={rejectReason}
+                  onChangeText={setRejectReason}
+                  multiline
+                  editable={updatingOrderId !== proofOrder.id}
+                />
+              </>
+            )}
+
+            {proofOrder?.payment_status === "lunas" && (
+              <View style={styles.proofStatusNoteGreen}>
+                <Text style={styles.proofStatusNoteGreenText}>
+                  Pembayaran sudah diverifikasi
+                </Text>
               </View>
             )}
 
-            <Pressable
-              onPress={() => setProofOrder(null)}
-              style={[styles.modalCancelBtn, { marginTop: 10 }]}
-            >
-              <Text style={styles.modalCancelText}>Tutup</Text>
-            </Pressable>
+            {proofOrder?.payment_status === "dibatalkan" && (
+              <View style={styles.proofStatusNoteRed}>
+                <Text style={styles.proofStatusNoteRedText}>
+                  Pembayaran ditolak
+                </Text>
+                {!!proofOrder.rejection_reason?.trim() && (
+                  <Text style={styles.proofStatusReasonText}>
+                    Alasan: {proofOrder.rejection_reason.trim()}
+                  </Text>
+                )}
+              </View>
+            )}
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </SafeAreaView>
   );
@@ -1171,7 +1217,15 @@ const styles = StyleSheet.create({
   navLabel: { fontSize: 14, fontWeight: "500", color: "#4B5563" },
   navLabelActive: { color: "#B51F1F", fontWeight: "700" },
 
-  sidebarLogout: { paddingVertical: 10, paddingHorizontal: 12 },
+  sidebarLogout: {
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#FECACA",
+    backgroundColor: "#FEF2F2",
+    alignItems: "center",
+  },
   sidebarLogoutText: { color: "#B51F1F", fontSize: 14, fontWeight: "700" },
 
   mobileHeaderWrapper: {
@@ -1198,8 +1252,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   hamburgerText: { fontSize: 18, color: "#111827" },
-  logoutIconBtn: { paddingHorizontal: 6, paddingVertical: 4 },
-  logoutIconText: { fontSize: 18, color: "#B51F1F", fontWeight: "700" },
+  logoutIconBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "#FECACA",
+    backgroundColor: "#FEF2F2",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logoutIconText: { fontSize: 12, color: "#B51F1F", fontWeight: "700" },
   mobileDropdown: {
     paddingHorizontal: 14,
     paddingBottom: 12,
@@ -1267,25 +1330,6 @@ const styles = StyleSheet.create({
   panelTitle: { fontSize: 16, fontWeight: "700", color: "#111827" },
   panelSub: { fontSize: 12, color: "#6B7280", marginTop: 2, marginBottom: 10 },
 
-  catRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    paddingVertical: 8,
-  },
-  catInfo: { width: 82 },
-  catName: { fontSize: 13, fontWeight: "700", color: "#111827" },
-  catCount: { fontSize: 11, color: "#9CA3AF" },
-  progressTrack: {
-    flex: 1,
-    height: 7,
-    backgroundColor: "#F3F4F6",
-    borderRadius: 4,
-    overflow: "hidden",
-  },
-  progressFill: { height: "100%", backgroundColor: "#15803D" },
-  catRatio: { fontSize: 12, fontWeight: "700", color: "#111827", width: 42, textAlign: "right" },
-
   headerActionRow: {
     flexDirection: "row",
     alignItems: "center",
@@ -1299,17 +1343,6 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   addMenuBtnText: { fontSize: 13, fontWeight: "700", color: "#111827" },
-  refreshBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  refreshBtnText: { fontSize: 18, color: "#111827" },
   searchInput: {
     borderWidth: 1,
     borderColor: "#E5E7EB",
@@ -1447,6 +1480,72 @@ const styles = StyleSheet.create({
     alignSelf: "center",
   },
   modalTitle: { fontSize: 17, fontWeight: "700", color: "#111827", marginBottom: 12 },
+  modalHeaderRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 10,
+    marginBottom: 12,
+  },
+  modalCloseBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#E5E7EB",
+    backgroundColor: "#F9FAFB",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  modalCloseBtnText: {
+    fontSize: 15,
+    fontWeight: "700",
+    color: "#374151",
+  },
+  rejectReasonInput: {
+    borderWidth: 1,
+    borderColor: "#D1D5DB",
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    minHeight: 72,
+    fontSize: 13,
+    color: "#111827",
+    backgroundColor: "#FFFFFF",
+    textAlignVertical: "top",
+  },
+  proofStatusNoteGreen: {
+    marginTop: 12,
+    backgroundColor: "#DCFCE7",
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    alignItems: "center",
+  },
+  proofStatusNoteGreenText: {
+    color: "#15803D",
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  proofStatusNoteRed: {
+    marginTop: 12,
+    backgroundColor: "#FEE2E2",
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  proofStatusNoteRedText: {
+    color: "#B91C1C",
+    fontSize: 13,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+  proofStatusReasonText: {
+    color: "#7F1D1D",
+    fontSize: 12,
+    marginTop: 4,
+    textAlign: "center",
+  },
   modalFieldLabel: {
     fontSize: 12,
     fontWeight: "700",

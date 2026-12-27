@@ -116,9 +116,9 @@ export default function MenungguKonfirmasiScreen() {
               </View>
               <Text style={styles.title}>Pembayaran Dibatalkan</Text>
               <Text style={styles.desc}>
-                Pesanan {order?.order_number ?? orderNumber ?? ""} dibatalkan
-                oleh admin karena pembayaran belum sesuai. Silakan lakukan
-                pemesanan ulang.
+                {order?.rejection_reason?.trim()
+                  ? `Pesanan ${order?.order_number ?? orderNumber ?? ""} ditolak oleh admin. Alasan: ${order.rejection_reason.trim()}. Silakan lakukan pemesanan ulang.`
+                  : `Pesanan ${order?.order_number ?? orderNumber ?? ""} dibatalkan oleh admin karena pembayaran belum sesuai. Silakan lakukan pemesanan ulang.`}
               </Text>
               <Pressable
                 accessibilityRole="button"
