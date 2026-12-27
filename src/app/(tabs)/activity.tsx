@@ -6,26 +6,37 @@ export default function ActivityTab() {
   const router = useRouter();
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#FFF4E6" }} edges={["top"]}>
-      <ScrollView
-        contentContainerStyle={{ padding: 24, flexGrow: 1 }}
-        showsVerticalScrollIndicator={false}
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#FFFFFF" }} edges={["top"]}>
+      <View
+        style={{
+          paddingHorizontal: 20,
+          paddingVertical: 14,
+          backgroundColor: "#FFFFFF",
+          borderBottomWidth: 1.5,
+          borderBottomColor: "#B51F1F",
+        }}
       >
-        <Text style={{ fontSize: 27, fontWeight: "bold", color: "#B51F1F" }}>
+        <Text style={{ fontSize: 22, fontWeight: "bold", color: "#111827" }}>
           Aktivitas
         </Text>
-        <Text style={{ fontSize: 15, color: "#6B3A24", marginTop: 6 }}>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={{ padding: 20, flexGrow: 1 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <Text style={{ fontSize: 15, color: "#6B3A24" }}>
           Pesanan
         </Text>
 
         <View
           style={{
             backgroundColor: "#FFFFFF",
-            borderWidth: 1,
-            borderColor: "#F0B35B",
-            borderRadius: 10,
+            borderWidth: 1.5,
+            borderColor: "#B51F1F",
+            borderRadius: 12,
             padding: 18,
-            marginTop: 22,
+            marginTop: 14,
           }}
         >
           <Text style={{ fontSize: 17, fontWeight: "bold", color: "#4A2415" }}>

@@ -3,7 +3,7 @@ import { StyleSheet } from "react-native";
 export const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
-    backgroundColor: "#FFF4E6",
+    backgroundColor: "#FFFFFF",
   },
 
   // HEADER INFORMASI PENGGUNA
@@ -178,15 +178,15 @@ export const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     padding: 24,
-    backgroundColor: "#FFF4E6",
+    backgroundColor: "#FFFFFF",
   },
 
   detailCard: {
     backgroundColor: "#FFFFFF",
     borderRadius: 16,
     padding: 20,
-    borderWidth: 1,
-    borderColor: "#F0B35B",
+    borderWidth: 1.5,
+    borderColor: "#B51F1F",
   },
 
   detailTitle: {
@@ -234,7 +234,7 @@ export const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     padding: 24,
-    backgroundColor: "#FFF4E6",
+    backgroundColor: "#FFFFFF",
   },
 
   successIcon: {

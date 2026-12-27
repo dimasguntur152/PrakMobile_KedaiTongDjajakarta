@@ -1,15 +1,40 @@
-import type { Coffee } from "../types/coffee";
+import { DEFAULT_MENUS } from "../data/defaultMenus";
+import { supabase } from "../lib/supabase";
+import type { MenuItem } from "../types/coffee";
 
-const API_URL = "https://funapi.dev/api/coffee/v1/drinks";
+export async function getMenus(): Promise<MenuItem[]> {
+  try {
+    const { data, error } = await supabase
+      .from("menus")
+      .select("id, category_id, name, description, price, image, label, status, category:categories(id, name)")
+      .eq("status", "active")
+      .order("id", { ascending: true });
 
-export async function getIcedCoffee(): Promise<Coffee[]> {
-  const response = await fetch(API_URL);
+    if (error || !data || data.length === 0) {
+      return DEFAULT_MENUS;
+    }
 
-  if (!response.ok) {
-    throw new Error("Gagal mengambil data menu kopi");
+    return data.map((row: any) => ({
+      id: Number(row.id),
+      category_id: Number(row.category_id),
+      name: String(row.name),
+      description: String(row.description ?? ""),
+      price: Number(row.price),
+      image: String(row.image),
+      label: row.label ?? null,
+      status: String(row.status ?? "active"),
+      category: Array.isArray(row.category)
+        ? row.category[0] ?? { id: Number(row.category_id), name: "Lain-lain" }
+        : row.category ?? { id: Number(row.category_id), name: "Lain-lain" },
+    }));
+  } catch {
+    return DEFAULT_MENUS;
   }
+}
 
-  const result: { total: number; data: Coffee[] } = await response.json();
-
-  return result.data;
+export function formatRupiah(amount: number): string {
+  const formatted = Math.round(amount)
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `Rp ${formatted}`;
 }

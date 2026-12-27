@@ -49,6 +49,7 @@ export default function LokasiKedaiScreen() {
 
   return (
     <View style={styles.container}>
+      <View style={styles.headerDivider} />
       <MapView
         style={styles.map}
         initialRegion={{
@@ -79,15 +80,21 @@ export default function LokasiKedaiScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
+  headerDivider: { height: 1.5, backgroundColor: "#B51F1F", width: "100%" },
   map: { width: '100%', height: '65%' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: '#FFFFFF' },
   errorText: { color: 'red', textAlign: 'center', fontSize: 16 },
   infoBox: {
-    backgroundColor: '#FFF4E6',
+    flex: 1,
+    backgroundColor: '#FFFFFF',
     padding: 20,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
+    borderTopWidth: 1.5,
+    borderLeftWidth: 1.5,
+    borderRightWidth: 1.5,
+    borderColor: '#B51F1F',
     marginTop: -20,
     elevation: 5,
   },

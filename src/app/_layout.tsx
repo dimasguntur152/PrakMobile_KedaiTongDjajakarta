@@ -21,7 +21,6 @@ function RootNavigator() {
   const router = useRouter();
   const { session, loading } = useAuth();
 
-  // Mencegah satu notifikasi diproses dua kali.
   const handledNotifications = useRef(new Set<string>());
 
   useEffect(() => {
@@ -32,8 +31,6 @@ function RootNavigator() {
     function handleNotificationResponse(
       response: Notifications.NotificationResponse,
     ) {
-      // Jika pengguna belum login, biarkan route guard menampilkan login.
-      // Respons terakhir akan diperiksa kembali setelah status login berubah.
       if (!session) {
         router.replace("/login");
         return;
@@ -76,20 +73,17 @@ function RootNavigator() {
       router.push(screen as Href);
     }
 
-    // 1. Mendeteksi notifikasi ketika aplikasi sedang terbuka.
     const receivedSubscription = Notifications.addNotificationReceivedListener(
       (notification) => {
         console.log("Notifikasi diterima:", notification.request.content.data);
       },
     );
 
-    // 2. Mendeteksi ketika pengguna mengetuk notifikasi.
     const responseSubscription =
       Notifications.addNotificationResponseReceivedListener(
         handleNotificationResponse,
       );
 
-    // 3. Memeriksa notifikasi yang membuka aplikasi dari kondisi tertutup.
     Notifications.getLastNotificationResponseAsync()
       .then((response) => {
         if (response) {
@@ -133,10 +127,38 @@ function RootNavigator() {
         <Stack.Screen name="detail-pesanan" options={{ headerShown: false }} />
 
         <Stack.Screen
+          name="pembayaran"
+          options={{
+            title: "Pembayaran",
+            headerBackTitle: "Back",
+            headerStyle: { backgroundColor: "#FFFFFF" },
+            headerShadowVisible: false,
+            headerTintColor: "#B51F1F",
+            headerTitleStyle: { color: "#111827", fontWeight: "700" },
+          }}
+        />
+
+        <Stack.Screen
+          name="pantau-pesanan"
+          options={{
+            title: "Pantau Pesanan",
+            headerBackTitle: "Back",
+            headerStyle: { backgroundColor: "#FFFFFF" },
+            headerShadowVisible: false,
+            headerTintColor: "#B51F1F",
+            headerTitleStyle: { color: "#111827", fontWeight: "700" },
+          }}
+        />
+
+        <Stack.Screen
           name="lokasi-kedai"
           options={{
             title: "Peta Lokasi Kedai",
             headerBackTitle: "Back",
+            headerStyle: { backgroundColor: "#FFFFFF" },
+            headerShadowVisible: false,
+            headerTintColor: "#B51F1F",
+            headerTitleStyle: { color: "#111827", fontWeight: "700" },
           }}
         />
 
@@ -152,6 +174,22 @@ function RootNavigator() {
           options={{
             title: "Push Token",
             headerBackTitle: "Back",
+            headerStyle: { backgroundColor: "#FFFFFF" },
+            headerShadowVisible: false,
+            headerTintColor: "#B51F1F",
+            headerTitleStyle: { color: "#111827", fontWeight: "700" },
+          }}
+        />
+
+        <Stack.Screen
+          name="notifikasi-jadwal"
+          options={{
+            title: "Notifikasi & Jadwal",
+            headerBackTitle: "Back",
+            headerStyle: { backgroundColor: "#FFFFFF" },
+            headerShadowVisible: false,
+            headerTintColor: "#B51F1F",
+            headerTitleStyle: { color: "#111827", fontWeight: "700" },
           }}
         />
       </Stack.Protected>

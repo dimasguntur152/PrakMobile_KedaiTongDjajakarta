@@ -1,0 +1,406 @@
+import type { MenuItem } from "../types/coffee";
+
+export const DEFAULT_MENUS: MenuItem[] = [
+  {
+    id: 1,
+    category_id: 1,
+    name: "Americano",
+    description:
+      "Espresso yang diencerkan dengan air panas, menghasilkan cita rasa kopi yang kuat dan bersih.",
+    price: 13000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285299/Americano.webp",
+    label: null,
+    status: "active",
+    category: { id: 1, name: "Kopi" },
+  },
+  {
+    id: 2,
+    category_id: 1,
+    name: "Americano Mango",
+    description:
+      "Americano segar dengan perpaduan sirup mangga tropis yang manis dan menyegarkan.",
+    price: 15000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794287275/Americano_Mango.png",
+    label: null,
+    status: "active",
+    category: { id: 1, name: "Kopi" },
+  },
+  {
+    id: 3,
+    category_id: 1,
+    name: "Americano Lycchee",
+    description:
+      "Americano dengan sentuhan sirup lychee yang eksotis, perpaduan kopi dan buah yang unik.",
+    price: 15000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285299/Americano_Lycchee.webp",
+    label: null,
+    status: "active",
+    category: { id: 1, name: "Kopi" },
+  },
+  {
+    id: 4,
+    category_id: 1,
+    name: "Americano Peach",
+    description:
+      "Americano dengan sirup peach yang harum dan segar, kombinasi sempurna antara pahit dan manis.",
+    price: 15000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285300/Americano_Peach.webp",
+    label: null,
+    status: "active",
+    category: { id: 1, name: "Kopi" },
+  },
+  {
+    id: 5,
+    category_id: 1,
+    name: "Hot Americano",
+    description:
+      "Americano panas klasik, cocok untuk menemani pagi atau sore hari dengan aroma kopi yang khas.",
+    price: 8000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285303/Hot_Americano.webp",
+    label: null,
+    status: "active",
+    category: { id: 1, name: "Kopi" },
+  },
+  {
+    id: 6,
+    category_id: 1,
+    name: "Kopi Baileys",
+    description:
+      "Kopi istimewa dengan sentuhan rasa Baileys yang creamy dan lembut, pengalaman minum kopi yang mewah.",
+    price: 13000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285304/Kopi_Baileys.webp",
+    label: null,
+    status: "active",
+    category: { id: 1, name: "Kopi" },
+  },
+  {
+    id: 7,
+    category_id: 1,
+    name: "Kopi Crash",
+    description:
+      "Kopi hitam sederhana dengan cita rasa yang kuat dan autentik, harga terjangkau untuk mahasiswa.",
+    price: 5000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285305/Kopi_Crash.webp",
+    label: null,
+    status: "active",
+    category: { id: 1, name: "Kopi" },
+  },
+  {
+    id: 8,
+    category_id: 1,
+    name: "Kopi Crash Susu",
+    description:
+      "Kopi crash yang dipadukan dengan susu segar, menghasilkan kopi susu yang creamy dan terjangkau.",
+    price: 7000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285293/Kopi_Crash_Susu.webp",
+    label: null,
+    status: "active",
+    category: { id: 1, name: "Kopi" },
+  },
+  {
+    id: 9,
+    category_id: 1,
+    name: "Kopi Susu Mantap",
+    description:
+      "Menu favorit Tong Family! Kopi susu dengan komposisi espresso dan susu yang pas, rasa mantap sejati.",
+    price: 13000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285294/Kopi_Susu_Mantap.webp",
+    label: "BEST SELLER",
+    status: "active",
+    category: { id: 1, name: "Kopi" },
+  },
+  {
+    id: 10,
+    category_id: 1,
+    name: "Kopi Susu Sangar",
+    description:
+      "Kopi susu dengan karakter yang lebih kuat, untuk kamu yang butuh tenaga ekstra menghadapi hari.",
+    price: 13000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285295/Kopi_Susu_Sangar.webp",
+    label: null,
+    status: "active",
+    category: { id: 1, name: "Kopi" },
+  },
+  {
+    id: 11,
+    category_id: 1,
+    name: "Kopi Susu Legit",
+    description:
+      "Kopi susu premium dengan rasa yang lebih manis dan legit, sempurna untuk menemani waktu belajarmu.",
+    price: 15000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285294/Kopi_Susu_Legit.webp",
+    label: null,
+    status: "active",
+    category: { id: 1, name: "Kopi" },
+  },
+  {
+    id: 12,
+    category_id: 2,
+    name: "Bublegum",
+    description:
+      "Minuman segar dengan rasa bubblegum yang unik dan warna menarik, cocok untuk anak muda.",
+    price: 13000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285300/Bublegum.jpg",
+    label: null,
+    status: "active",
+    category: { id: 2, name: "Non-Kopi" },
+  },
+  {
+    id: 13,
+    category_id: 2,
+    name: "Choco Banana",
+    description:
+      "Minuman coklat lezat yang dipadukan dengan pisang, perpaduan rasa yang creamy dan menyenangkan.",
+    price: 15000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285301/Choco_Banana.webp",
+    label: null,
+    status: "active",
+    category: { id: 2, name: "Non-Kopi" },
+  },
+  {
+    id: 14,
+    category_id: 2,
+    name: "Cream Cheese",
+    description:
+      "Minuman segar dengan topping cream cheese yang kaya dan gurih, sensasi rasa yang unik.",
+    price: 13000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285302/Cream_Cheese.webp",
+    label: null,
+    status: "active",
+    category: { id: 2, name: "Non-Kopi" },
+  },
+  {
+    id: 15,
+    category_id: 2,
+    name: "Hot Choco Banana",
+    description:
+      "Minuman coklat pisang versi panas yang hangat dan nyaman untuk menemani aktivitasmu.",
+    price: 10000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285303/Hot_Choco_Banana.webp",
+    label: null,
+    status: "active",
+    category: { id: 2, name: "Non-Kopi" },
+  },
+  {
+    id: 16,
+    category_id: 2,
+    name: "Hot Coklat",
+    description:
+      "Hot chocolate klasik yang hangat dan lezat, pilihan sempurna untuk menghangatkan hari.",
+    price: 8000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285304/Hot_Coklat.webp",
+    label: null,
+    status: "active",
+    category: { id: 2, name: "Non-Kopi" },
+  },
+  {
+    id: 17,
+    category_id: 2,
+    name: "Coklat",
+    description:
+      "Minuman coklat dingin yang segar dan kaya rasa, terbuat dari bahan coklat pilihan berkualitas.",
+    price: 13000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285301/Coklat.webp",
+    label: null,
+    status: "active",
+    category: { id: 2, name: "Non-Kopi" },
+  },
+  {
+    id: 18,
+    category_id: 2,
+    name: "Hot Matcha",
+    description:
+      "Matcha panas autentik dengan rasa green tea yang khas dan menenangkan, baik untuk kesehatan.",
+    price: 8000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285304/HOT_MATCHA.webp",
+    label: null,
+    status: "active",
+    category: { id: 2, name: "Non-Kopi" },
+  },
+  {
+    id: 19,
+    category_id: 2,
+    name: "Matcha",
+    description:
+      "Best seller! Minuman matcha dingin yang menyegarkan dengan rasa green tea yang autentik dan premium.",
+    price: 13000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285297/MATCHA.jpg",
+    label: "BEST SELLER",
+    status: "active",
+    category: { id: 2, name: "Non-Kopi" },
+  },
+  {
+    id: 20,
+    category_id: 2,
+    name: "Light Spark Lychee",
+    description:
+      "Minuman sparkling ringan dengan rasa lychee yang segar dan menyegarkan, cocok untuk hari panas.",
+    price: 15000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285295/Light_Spark_Lychee.webp",
+    label: null,
+    status: "active",
+    category: { id: 2, name: "Non-Kopi" },
+  },
+  {
+    id: 21,
+    category_id: 2,
+    name: "Light Spark Mango",
+    description:
+      "Sparkling mango yang menyegarkan dengan rasa mangga tropis yang kuat dan buah-buahan segar.",
+    price: 15000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285295/Light_Spark_Mango.webp",
+    label: null,
+    status: "active",
+    category: { id: 2, name: "Non-Kopi" },
+  },
+  {
+    id: 22,
+    category_id: 2,
+    name: "Light Spark Peach",
+    description:
+      "Minuman sparkling dengan rasa peach yang manis dan segar, ringan di perut namun kaya rasa.",
+    price: 15000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285296/Light_Spark_Peach.webp",
+    label: null,
+    status: "active",
+    category: { id: 2, name: "Non-Kopi" },
+  },
+  {
+    id: 23,
+    category_id: 2,
+    name: "Milo Malay",
+    description:
+      "Milo ala Malaysia yang creamy dan lezat, dengan rasa coklat malt yang khas dan sangat digemari.",
+    price: 15000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285298/Milo_Malay.webp",
+    label: null,
+    status: "active",
+    category: { id: 2, name: "Non-Kopi" },
+  },
+  {
+    id: 24,
+    category_id: 2,
+    name: "Thai Tea",
+    description:
+      "Thai tea autentik dengan rasa teh yang kuat dan susu kental manis yang khas, langsung dari cita rasa Thailand.",
+    price: 13000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285298/Thai_Tea.webp",
+    label: null,
+    status: "active",
+    category: { id: 2, name: "Non-Kopi" },
+  },
+  {
+    id: 25,
+    category_id: 2,
+    name: "Mineral Kecil",
+    description:
+      "Air mineral kemasan kecil 330ml untuk menemani makan atau minum obat.",
+    price: 2000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1797417316/Mineral_Kecil.jpg",
+    label: null,
+    status: "active",
+    category: { id: 2, name: "Non-Kopi" },
+  },
+  {
+    id: 26,
+    category_id: 2,
+    name: "Mineral Sedang",
+    description:
+      "Air mineral kemasan sedang 600ml, pilihan ideal untuk menjaga hidrasi sepanjang hari di kampus.",
+    price: 3000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1797417521/Mineral_Sedang.jpg",
+    label: null,
+    status: "active",
+    category: { id: 2, name: "Non-Kopi" },
+  },
+  {
+    id: 29,
+    category_id: 3,
+    name: "Mie Abang Jago",
+    description:
+      "Mie rebus/goreng spesial yang legendaris dengan bumbu racikan sendiri, lezat dan mengenyangkan.",
+    price: 15000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1797417567/Mie_Abang_Jago.jpg",
+    label: null,
+    status: "active",
+    category: { id: 3, name: "Makanan" },
+  },
+  {
+    id: 30,
+    category_id: 3,
+    name: "Mix Platter",
+    description:
+      "Piring campur dengan berbagai pilihan gorengan dan cemilan pilihan, cocok untuk dinikmati bersama.",
+    price: 13000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1797417590/Mix_Platter.jpg",
+    label: null,
+    status: "active",
+    category: { id: 3, name: "Makanan" },
+  },
+  {
+    id: 31,
+    category_id: 3,
+    name: "Nasi Ayam Merah",
+    description:
+      "Nasi dengan ayam berbumbu merah yang lezat, sajian makan siang atau malam yang mengenyangkan.",
+    price: 15000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1797417616/Nasi_Ayam_Merah.jpg",
+    label: null,
+    status: "active",
+    category: { id: 3, name: "Makanan" },
+  },
+  {
+    id: 32,
+    category_id: 4,
+    name: "Rokok Surya Ketengan",
+    description:
+      "Rokok Surya dijual per batang, tersedia di kedai untuk memenuhi kebutuhan Tong Family.",
+    price: 3000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1797417641/Rokok_Surya_Ketengan.jpg",
+    label: null,
+    status: "active",
+    category: { id: 4, name: "Lain-lain" },
+  },
+  {
+    id: 33,
+    category_id: 2,
+    name: "Matcha Strawberry",
+    description: "",
+    price: 15000,
+    image:
+      "https://res.cloudinary.com/wezbgh2i/image/upload/v1794285297/Matcha_strawberry.webp",
+    label: null,
+    status: "active",
+    category: { id: 2, name: "Non-Kopi" },
+  },
+];

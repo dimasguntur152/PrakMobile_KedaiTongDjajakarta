@@ -2,7 +2,6 @@ import { createClient } from "@supabase/supabase-js";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
-// Adapter penyimpanan sesi Supabase
 const ExpoSecureStoreAdapter = {
   getItem: async (key: string): Promise<string | null> => {
     if (Platform.OS === "web") {
@@ -41,16 +40,13 @@ const ExpoSecureStoreAdapter = {
   },
 };
 
-// Mengambil konfigurasi dari file .env
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || "";
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || "";
 
-// Memeriksa konfigurasi Supabase
 if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error("Supabase credentials belum dikonfigurasi!");
 }
 
-// Membuat koneksi Supabase
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     storage: ExpoSecureStoreAdapter,
