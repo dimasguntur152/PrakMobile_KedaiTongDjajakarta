@@ -1,7 +1,8 @@
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  ActivityIndicator,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,6 +15,9 @@ import {
   scheduleOrderSuccessNotification,
   setupNotificationChannel,
 } from "../lib/notifications";
+import { supabase } from "../lib/supabase";
+import { getOrderById } from "../services/orderService";
+import type { OrderRecord, OrderStatus } from "../types/order";
 
 async function strongVibration() {
   for (let i = 0; i < 3; i++) {
@@ -27,36 +31,93 @@ async function strongVibration() {
 
 export default function PantauPesananScreen() {
   const router = useRouter();
-  const { name, price, proofName } = useLocalSearchParams<{
-    name?: string;
-    price?: string;
-    proofName?: string;
-  }>();
+  const { orderId, orderNumber, name, price, proofName } =
+    useLocalSearchParams<{
+      orderId?: string;
+      orderNumber?: string;
+      name?: string;
+      price?: string;
+      proofName?: string;
+    }>();
 
-  const [isReady, setIsReady] = useState(false);
+  const [order, setOrder] = useState<OrderRecord | null>(null);
+  const completedRef = useRef(false);
 
-  async function handleCheckStatus() {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setIsReady(true);
-  }
+  const handleOrderUpdate = useCallback(
+    async (nextOrder: OrderRecord) => {
+      setOrder(nextOrder);
 
-  async function handleProceedSuccess() {
-    await strongVibration();
-    await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (nextOrder.order_status === "selesai" && !completedRef.current) {
+        completedRef.current = true;
+        await strongVibration();
+        await Haptics.notificationAsync(
+          Haptics.NotificationFeedbackType.Success,
+        );
 
-    const granted = await ensureNotificationPermission();
-    if (granted) {
-      await setupNotificationChannel();
-      await scheduleOrderSuccessNotification(String(name ?? "Pesanan"));
-    }
+        const granted = await ensureNotificationPermission();
+        if (granted) {
+          await setupNotificationChannel();
+          await scheduleOrderSuccessNotification(String(name ?? "Pesanan"));
+        }
 
-    router.replace({
-      pathname: "/pesanan-berhasil",
-      params: {
-        name: name ?? "Pesanan",
-      },
-    });
-  }
+        router.replace({
+          pathname: "/pesanan-berhasil",
+          params: {
+            name: name ?? nextOrder.order_number,
+          },
+        });
+      }
+    },
+    [name, router],
+  );
+
+  useEffect(() => {
+    if (!orderId) return;
+    let active = true;
+
+    const fetchOrder = async () => {
+      try {
+        const fetched = await getOrderById(orderId);
+        if (active && fetched) {
+          handleOrderUpdate(fetched);
+        }
+      } catch {
+        // Ignore transient network errors during polling
+      }
+    };
+
+    fetchOrder();
+
+    const channel = supabase
+      .channel(`order-status-${orderId}`)
+      .on(
+        "postgres_changes",
+        {
+          event: "UPDATE",
+          schema: "public",
+          table: "orders",
+          filter: `id=eq.${orderId}`,
+        },
+        (payload) => {
+          if (active && payload.new) {
+            handleOrderUpdate(payload.new as OrderRecord);
+          }
+        },
+      )
+      .subscribe();
+
+    const interval = setInterval(fetchOrder, 3000);
+
+    return () => {
+      active = false;
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
+  }, [orderId, handleOrderUpdate]);
+
+  const status: OrderStatus = order?.order_status ?? "diproses";
+  const isReadyToPickup = status === "siap_diambil";
+  const isCancelled = status === "dibatalkan";
 
   return (
     <View style={styles.wrapper}>
@@ -69,40 +130,78 @@ export default function PantauPesananScreen() {
       >
         {/* Kartu Status Pesanan */}
         <View style={styles.statusCard}>
+          {!isReadyToPickup && !isCancelled && (
+            <ActivityIndicator
+              size="large"
+              color="#B51F1F"
+              style={{ marginBottom: 12 }}
+            />
+          )}
+
           <View
             style={[
               styles.statusBadge,
-              isReady ? styles.statusBadgeReady : styles.statusBadgePending,
+              isCancelled
+                ? styles.statusBadgeCancel
+                : isReadyToPickup
+                  ? styles.statusBadgeReady
+                  : styles.statusBadgePending,
             ]}
           >
             <Text
               style={[
                 styles.statusBadgeText,
-                isReady
-                  ? styles.statusBadgeTextReady
-                  : styles.statusBadgeTextPending,
+                isCancelled
+                  ? styles.statusBadgeTextCancel
+                  : isReadyToPickup
+                    ? styles.statusBadgeTextReady
+                    : styles.statusBadgeTextPending,
               ]}
             >
-              {isReady ? "SUDAH SIAP DIAMBIL" : "BELUM SIAP (SEDANG DIPROSES)"}
+              {isCancelled
+                ? "DIBATALKAN"
+                : isReadyToPickup
+                  ? "SUDAH SIAP DIAMBIL"
+                  : "BELUM SELESAI (SEDANG DIPROSES)"}
             </Text>
           </View>
 
           <Text style={styles.statusTitle}>
-            {isReady
-              ? "Pesanan Anda Sudah Siap!"
-              : "Pesanan Anda Sedang Disiapkan"}
+            {isCancelled
+              ? "Pesanan Dibatalkan"
+              : isReadyToPickup
+                ? "Pesanan Anda Sudah Siap Diambil!"
+                : "Pesanan Anda Sedang Diproses"}
           </Text>
 
           <Text style={styles.statusDesc}>
-            {isReady
-              ? "Silakan ambil pesanan Anda di kasir Kedai Tong Djajakarta."
-              : "Pembayaran telah dikonfirmasi. Mohon tunggu sebentar, kedai sedang menyiapkan pesanan pickup Anda."}
+            {isCancelled
+              ? "Pesanan Anda dibatalkan oleh admin kedai."
+              : isReadyToPickup
+                ? "Silakan ambil pesanan Anda di kasir Kedai Tong Djajakarta. Halaman ini akan otomatis berpindah ke Pesanan Berhasil setelah admin menyelesaikan pesanan."
+                : "Pembayaran telah dikonfirmasi lunas. Mohon tunggu, kedai sedang menyiapkan pesanan pickup Anda."}
           </Text>
+
+          {isCancelled && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.replace("/(tabs)/home")}
+              style={styles.homeButton}
+            >
+              <Text style={styles.buttonText}>Kembali ke Beranda</Text>
+            </Pressable>
+          )}
         </View>
 
         {/* Ringkasan Pemesanan */}
         <View style={styles.infoCard}>
           <Text style={styles.infoTitle}>Ringkasan Pesanan</Text>
+          <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Nomor Pesanan</Text>
+            <Text style={styles.infoValue}>
+              {order?.order_number ?? orderNumber ?? "-"}
+            </Text>
+          </View>
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>Pesanan</Text>
             <Text style={styles.infoValue}>{name ?? "-"}</Text>
@@ -112,9 +211,19 @@ export default function PantauPesananScreen() {
             <Text style={styles.infoValue}>{price ?? "-"}</Text>
           </View>
           <View style={styles.infoRow}>
+            <Text style={styles.infoLabel}>Status Pembayaran</Text>
+            <Text style={styles.infoValue}>
+              {order?.payment_status === "lunas"
+                ? "Lunas"
+                : order?.payment_status === "dibatalkan"
+                  ? "Dibatalkan"
+                  : "Menunggu Konfirmasi"}
+            </Text>
+          </View>
+          <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>Bukti Pembayaran</Text>
             <Text style={styles.infoValue} numberOfLines={1}>
-              {proofName ?? "Terunggah"}
+              {proofName ?? order?.payment_proof_name ?? "Terunggah"}
             </Text>
           </View>
           <View style={styles.infoRow}>
@@ -122,25 +231,6 @@ export default function PantauPesananScreen() {
             <Text style={styles.infoValue}>Pickup (Ambil di Kedai)</Text>
           </View>
         </View>
-
-        {/* Tombol Aksi */}
-        {!isReady ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={handleCheckStatus}
-            style={styles.checkButton}
-          >
-            <Text style={styles.buttonText}>Cek Status Pesanan</Text>
-          </Pressable>
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            onPress={handleProceedSuccess}
-            style={styles.finishButton}
-          >
-            <Text style={styles.buttonText}>Pesanan Sudah Diterima</Text>
-          </Pressable>
-        )}
       </ScrollView>
     </View>
   );
@@ -185,6 +275,9 @@ const styles = StyleSheet.create({
   statusBadgeReady: {
     backgroundColor: "#DCFCE7",
   },
+  statusBadgeCancel: {
+    backgroundColor: "#FEE2E2",
+  },
   statusBadgeText: {
     fontSize: 12,
     fontWeight: "700",
@@ -194,6 +287,9 @@ const styles = StyleSheet.create({
   },
   statusBadgeTextReady: {
     color: "#15803D",
+  },
+  statusBadgeTextCancel: {
+    color: "#B91C1C",
   },
   statusTitle: {
     fontSize: 19,
@@ -241,21 +337,16 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     textAlign: "right",
   },
-  checkButton: {
+  homeButton: {
+    marginTop: 16,
     backgroundColor: "#B51F1F",
-    borderRadius: 12,
-    paddingVertical: 15,
-    alignItems: "center",
-  },
-  finishButton: {
-    backgroundColor: "#2E9B57",
-    borderRadius: 12,
-    paddingVertical: 15,
-    alignItems: "center",
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
   },
   buttonText: {
     color: "#FFFFFF",
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: "700",
   },
 });

@@ -1,8 +1,9 @@
-import * as DocumentPicker from "expo-document-picker";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   Image,
   Pressable,
@@ -11,6 +12,10 @@ import {
   Text,
   View,
 } from "react-native";
+
+import { useAuth } from "../contexts/AuthContext";
+import { createOrder, uploadPaymentProof } from "../services/orderService";
+import type { OrderItem } from "../types/order";
 
 interface UploadedProof {
   name: string;
@@ -30,61 +35,136 @@ async function strongVibration() {
 
 export default function PembayaranScreen() {
   const router = useRouter();
-  const { name, price } = useLocalSearchParams<{
+  const { user } = useAuth();
+  const { name, price, totalAmount, items } = useLocalSearchParams<{
     name?: string;
     price?: string;
+    totalAmount?: string;
+    items?: string;
   }>();
 
   const [proof, setProof] = useState<UploadedProof | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  async function handlePickFile() {
+  const parsedItems = useMemo<OrderItem[]>(() => {
+    if (!items) return [];
     try {
-      const result = await DocumentPicker.getDocumentAsync({
-        type: ["image/*", "application/pdf"],
-        copyToCacheDirectory: true,
+      const parsed = JSON.parse(items);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }, [items]);
+
+  async function handlePickImage() {
+    try {
+      const { status } =
+        await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+      if (status !== "granted") {
+        Alert.alert(
+          "Izin Galeri Ditolak",
+          "Izinkan akses galeri di pengaturan HP untuk memilih bukti pembayaran.",
+        );
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: false,
+        quality: 0.85,
       });
 
       if (result.canceled || !result.assets || result.assets.length === 0) {
         return;
       }
 
-      const file = result.assets[0];
+      const asset = result.assets[0];
+      const fileName =
+        asset.fileName || `bukti-${Date.now()}.jpg`;
+
       setProof({
-        name: file.name,
-        uri: file.uri,
-        mimeType: file.mimeType,
+        name: fileName,
+        uri: asset.uri,
+        mimeType: asset.mimeType || "image/jpeg",
       });
     } catch (error) {
       Alert.alert(
-        "Gagal Memilih File",
+        "Gagal Membuka Galeri",
         error instanceof Error ? error.message : "Terjadi kesalahan.",
       );
     }
   }
 
   async function handleConfirmPayment() {
+    if (submitting) return;
+
     if (!proof) {
       Alert.alert(
         "Bukti Pembayaran Diperlukan",
-        "Silakan upload file bukti pembayaran terlebih dahulu sebelum konfirmasi.",
+        "Silakan pilih gambar bukti pembayaran dari galeri terlebih dahulu.",
       );
       return;
     }
 
-    await strongVibration();
-    router.replace({
-      pathname: "/pantau-pesanan" as Href,
-      params: {
-        name: name ?? "Pesanan",
-        price: price ?? "Rp 0",
-        proofName: proof.name,
-      },
-    } as Href);
-  }
+    if (!user) {
+      Alert.alert("Sesi Berakhir", "Silakan login ulang terlebih dahulu.");
+      router.replace("/login");
+      return;
+    }
 
-  const isImageProof =
-    proof?.mimeType?.startsWith("image/") ||
-    /\.(jpg|jpeg|png|webp)$/i.test(proof?.name ?? "");
+    try {
+      setSubmitting(true);
+      await strongVibration();
+
+      const customerName =
+        user.user_metadata?.callsign ||
+        user.user_metadata?.full_name ||
+        user.email?.split("@")[0] ||
+        "Customer";
+
+      const customerEmail = user.email || "-";
+      const numericTotal =
+        Number(totalAmount) ||
+        Number(String(price ?? "0").replace(/[^\d]/g, "")) ||
+        0;
+
+      const proofUrl = await uploadPaymentProof(
+        user.id,
+        proof.uri,
+        proof.name,
+        proof.mimeType,
+      );
+
+      const createdOrder = await createOrder({
+        userId: user.id,
+        customerName,
+        customerEmail,
+        items: parsedItems,
+        totalAmount: numericTotal,
+        paymentProofUrl: proofUrl,
+        paymentProofName: proof.name,
+      });
+
+      router.replace({
+        pathname: "/menunggu-konfirmasi" as Href,
+        params: {
+          orderId: createdOrder.id,
+          orderNumber: createdOrder.order_number,
+          name: name ?? "Pesanan",
+          price: price ?? "Rp 0",
+          proofName: proof.name,
+        },
+      } as Href);
+    } catch (error) {
+      Alert.alert(
+        "Gagal Mengirim Pembayaran",
+        error instanceof Error ? error.message : "Terjadi kesalahan.",
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   return (
     <View style={styles.wrapper}>
@@ -121,30 +201,31 @@ export default function PembayaranScreen() {
         <View style={styles.uploadCard}>
           <Text style={styles.cardTitle}>Upload Bukti Pembayaran</Text>
           <Text style={styles.cardSubtitle}>
-            Unggah foto atau file bukti transfer QRIS Anda.
+            Pilih gambar bukti transfer QRIS dari galeri HP Anda.
           </Text>
 
           <Pressable
             accessibilityRole="button"
-            onPress={handlePickFile}
+            onPress={handlePickImage}
+            disabled={submitting}
             style={styles.uploadButton}
           >
             <Text style={styles.uploadButtonText}>
-              {proof ? "Ganti File Bukti Pembayaran" : "Pilih File Bukti Pembayaran"}
+              {proof
+                ? "Ganti Gambar Bukti Pembayaran"
+                : "Pilih Gambar dari Galeri"}
             </Text>
           </Pressable>
 
           {proof && (
             <View style={styles.proofBox}>
-              {isImageProof && (
-                <Image
-                  source={{ uri: proof.uri }}
-                  style={styles.proofPreview}
-                  resizeMode="cover"
-                />
-              )}
+              <Image
+                source={{ uri: proof.uri }}
+                style={styles.proofPreview}
+                resizeMode="cover"
+              />
               <Text style={styles.proofFileName} numberOfLines={2}>
-                File terpilih: {proof.name}
+                Gambar terpilih: {proof.name}
               </Text>
             </View>
           )}
@@ -154,9 +235,14 @@ export default function PembayaranScreen() {
         <Pressable
           accessibilityRole="button"
           onPress={handleConfirmPayment}
-          style={styles.confirmButton}
+          disabled={submitting}
+          style={[styles.confirmButton, submitting && styles.disabled]}
         >
-          <Text style={styles.confirmButtonText}>Konfirmasi Pembayaran</Text>
+          {submitting ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.confirmButtonText}>Konfirmasi Pembayaran</Text>
+          )}
         </Pressable>
       </ScrollView>
     </View>
@@ -292,5 +378,8 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 15,
     fontWeight: "700",
+  },
+  disabled: {
+    opacity: 0.6,
   },
 });

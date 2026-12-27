@@ -49,6 +49,17 @@ export default function DetailPesanan() {
     }
   }, [items]);
 
+  const totalNumeric = useMemo(() => {
+    if (parsedItems.length > 0) {
+      return parsedItems.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0,
+      );
+    }
+    const digits = String(price ?? "0").replace(/[^\d]/g, "");
+    return Number(digits) || 0;
+  }, [parsedItems, price]);
+
   async function handleGoToPayment() {
     await strongVibration();
     router.push({
@@ -56,6 +67,7 @@ export default function DetailPesanan() {
       params: {
         name: name ?? "Pesanan",
         price: price ?? "Rp 0",
+        totalAmount: String(totalNumeric),
         items: items ?? "[]",
       },
     } as Href);

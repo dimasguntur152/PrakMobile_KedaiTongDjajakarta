@@ -122,6 +122,7 @@ function RootNavigator() {
 
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="admin" options={{ headerShown: false }} />
         <Stack.Screen name="index" options={{ headerShown: false }} />
 
         <Stack.Screen name="detail-pesanan" options={{ headerShown: false }} />
@@ -130,6 +131,18 @@ function RootNavigator() {
           name="pembayaran"
           options={{
             title: "Pembayaran",
+            headerBackTitle: "Back",
+            headerStyle: { backgroundColor: "#FFFFFF" },
+            headerShadowVisible: false,
+            headerTintColor: "#B51F1F",
+            headerTitleStyle: { color: "#111827", fontWeight: "700" },
+          }}
+        />
+
+        <Stack.Screen
+          name="menunggu-konfirmasi"
+          options={{
+            title: "Menunggu Konfirmasi",
             headerBackTitle: "Back",
             headerStyle: { backgroundColor: "#FFFFFF" },
             headerShadowVisible: false,

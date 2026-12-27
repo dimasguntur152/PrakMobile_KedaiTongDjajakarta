@@ -1,6 +1,6 @@
 
 import * as Haptics from "expo-haptics";
-import { useRouter } from "expo-router";
+import { useRouter, type Href } from "expo-router";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -86,15 +86,25 @@ export default function Login() {
         setCallsign("");
         setIsRegistering(false);
       } else {
-        const { error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await supabase.auth.signInWithPassword({
           email: cleanEmail,
           password,
         });
 
         if (error) throw error;
 
+        let isAdmin = data.user?.app_metadata?.role === "admin";
+        if (!isAdmin && data.user) {
+          const { data: profileData } = await supabase
+            .from("profiles")
+            .select("role")
+            .eq("id", data.user.id)
+            .maybeSingle();
+          isAdmin = profileData?.role === "admin";
+        }
+
         await strongVibration();
-        router.replace("/(tabs)/home");
+        router.replace((isAdmin ? "/admin" : "/(tabs)/home") as Href);
       }
     } catch (error) {
       setMessage(
