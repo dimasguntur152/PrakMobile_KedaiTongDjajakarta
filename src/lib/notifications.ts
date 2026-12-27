@@ -28,10 +28,25 @@ export async function setupNotificationChannel() {
 export async function scheduleOrderSuccessNotification(orderName: string) {
   await Notifications.scheduleNotificationAsync({
     content: {
-      title: "demo",
-      body: `ke halaman live demo`,
+      title: "Pesanan Berhasil!",
+      body: `Pesanan ${orderName} telah selesai. Ketuk untuk melihat riwayat pesanan di Aktivitas.`,
       sound: true,
-      data: { screen: "/demomd6" },
+      data: { screen: "/(tabs)/activity" },
+    },
+    trigger: null,
+  });
+}
+
+export async function scheduleNewOrderAdminNotification(
+  orderNumber: string,
+  customerName: string,
+) {
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: "Pesanan Baru Masuk!",
+      body: `Pesanan ${orderNumber} dari ${customerName} sudah mengirim bukti pembayaran.`,
+      sound: true,
+      data: { screen: "/admin", tab: "menu" },
     },
     trigger: null,
   });

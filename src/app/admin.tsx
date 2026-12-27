@@ -1,6 +1,6 @@
 import * as Haptics from "expo-haptics";
-import { useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -18,6 +18,11 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import {
+  ensureNotificationPermission,
+  scheduleNewOrderAdminNotification,
+  setupNotificationChannel,
+} from "../lib/notifications";
 import { supabase } from "../lib/supabase";
 import {
   deleteMenuAdmin,
@@ -41,11 +46,24 @@ const CATEGORY_LIST = [
 
 export default function AdminPanelScreen() {
   const router = useRouter();
+  const { tab } = useLocalSearchParams<{ tab?: string }>();
   const { width } = useWindowDimensions();
   const isDesktop = width >= 768;
 
-  const [activeTab, setActiveTab] = useState<AdminTab>("status");
+  const initialTab: AdminTab =
+    tab === "status" || tab === "menu" || tab === "orders" ? tab : "status";
+  const [activeTab, setActiveTab] = useState<AdminTab>(initialTab);
+  const [prevTabParam, setPrevTabParam] = useState<string | undefined>(tab);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const notifiedOrderIdsRef = useRef<Set<string>>(new Set());
+
+  if (tab !== prevTabParam) {
+    setPrevTabParam(tab);
+    if (tab === "status" || tab === "menu" || tab === "orders") {
+      setActiveTab(tab);
+      setMobileMenuOpen(false);
+    }
+  }
 
   const [menus, setMenus] = useState<MenuItem[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
@@ -85,15 +103,47 @@ export default function AdminPanelScreen() {
   useEffect(() => {
     loadData();
 
+    if (Platform.OS !== "web") {
+      ensureNotificationPermission()
+        .then((granted) => (granted ? setupNotificationChannel() : undefined))
+        .catch(() => {});
+    }
+
     const ordersChannel = supabase
       .channel("admin-orders-realtime")
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "orders" },
-        () => {
+        (payload) => {
           getAllOrders()
             .then(setOrders)
             .catch(() => {});
+
+          const newOrder = payload.new as Partial<OrderRecord> | null;
+          if (
+            payload.eventType === "INSERT" &&
+            newOrder?.id &&
+            !notifiedOrderIdsRef.current.has(newOrder.id)
+          ) {
+            notifiedOrderIdsRef.current.add(newOrder.id);
+            const orderNumber = newOrder.order_number ?? "Baru";
+            const customerName = newOrder.customer_name ?? "Customer";
+
+            void (async () => {
+              if (Platform.OS === "web") return;
+              const granted = await ensureNotificationPermission();
+              if (granted) {
+                await setupNotificationChannel();
+                await scheduleNewOrderAdminNotification(
+                  orderNumber,
+                  customerName,
+                );
+              }
+              await Haptics.notificationAsync(
+                Haptics.NotificationFeedbackType.Success,
+              );
+            })().catch(() => {});
+          }
         },
       )
       .subscribe();
@@ -280,13 +330,19 @@ export default function AdminPanelScreen() {
 
     try {
       setUpdatingOrderId(order.id);
-      await updateOrderStatuses(order.id, {
+      const updated = await updateOrderStatuses(order.id, {
         payment_status: "dibatalkan",
         order_status: "dibatalkan",
         rejection_reason: trimmedReason,
       });
       closeProofModal();
       await loadData();
+      if (!("rejection_reason" in updated)) {
+        Alert.alert(
+          "Pesanan Ditolak",
+          "Pesanan berhasil ditolak, namun kolom 'rejection_reason' belum ada di tabel orders Supabase sehingga alasan penolakan belum tersimpan untuk customer.",
+        );
+      }
     } catch (error) {
       Alert.alert(
         "Gagal Menolak Pembayaran",
@@ -335,7 +391,7 @@ export default function AdminPanelScreen() {
   const navItems: { key: AdminTab; label: string; icon: string }[] = [
     { key: "status", label: "Status menu", icon: "📈" },
     { key: "menu", label: "Kelola menu", icon: "🍴" },
-    { key: "orders", label: "Pesanan", icon: "🧾" },
+    { key: "orders", label: "Kelola pesanan", icon: "🧾" },
   ];
 
   const pageTitle =
@@ -343,7 +399,7 @@ export default function AdminPanelScreen() {
       ? "Status menu"
       : activeTab === "menu"
         ? "Kelola menu"
-        : "Pesanan";
+        : "Kelola pesanan";
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top", "bottom"]}>

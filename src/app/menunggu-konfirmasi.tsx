@@ -173,6 +173,21 @@ export default function MenungguKonfirmasiScreen() {
             </Text>
           </View>
         </View>
+
+        {!cancelled && (
+          <View style={styles.homeFooter}>
+            <Text style={styles.activityHint}>
+              Ingin melihat status pesanan lagi? Buka menu Aktivitas.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.replace("/(tabs)/home")}
+              style={styles.homeButtonFull}
+            >
+              <Text style={styles.homeButtonText}>Kembali ke Beranda</Text>
+            </Pressable>
+          </View>
+        )}
       </ScrollView>
     </View>
   );
@@ -283,5 +298,22 @@ const styles = StyleSheet.create({
     color: "#111827",
     flexShrink: 1,
     textAlign: "right",
+  },
+  homeFooter: {
+    marginTop: 18,
+    alignItems: "center",
+    gap: 10,
+  },
+  activityHint: {
+    fontSize: 13,
+    color: "#6B7280",
+    textAlign: "center",
+  },
+  homeButtonFull: {
+    width: "100%",
+    backgroundColor: "#B51F1F",
+    borderRadius: 10,
+    paddingVertical: 14,
+    alignItems: "center",
   },
 });

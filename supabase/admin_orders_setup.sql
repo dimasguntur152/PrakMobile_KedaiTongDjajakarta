@@ -158,6 +158,8 @@ CREATE TABLE IF NOT EXISTS public.orders (
 ALTER TABLE public.orders
   ADD COLUMN IF NOT EXISTS rejection_reason TEXT;
 
+NOTIFY pgrst, 'reload schema';
+
 CREATE INDEX IF NOT EXISTS idx_orders_user_id ON public.orders (user_id);
 CREATE INDEX IF NOT EXISTS idx_orders_created_at ON public.orders (created_at DESC);
 

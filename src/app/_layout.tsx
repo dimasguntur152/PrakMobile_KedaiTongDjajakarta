@@ -48,6 +48,7 @@ function RootNavigator() {
         screen?: unknown;
         section?: unknown;
         name?: unknown;
+        tab?: unknown;
       };
 
       const screen = typeof data.screen === "string" ? data.screen : "/";
@@ -58,6 +59,19 @@ function RootNavigator() {
         router.push({
           pathname: "/",
           params: data.section === "menu" ? { section: "menu" } : {},
+        });
+        return;
+      }
+
+      if (screen === "/(tabs)/activity") {
+        router.replace("/(tabs)/activity");
+        return;
+      }
+
+      if (screen === "/admin") {
+        router.replace({
+          pathname: "/admin",
+          params: typeof data.tab === "string" ? { tab: data.tab } : {},
         });
         return;
       }
@@ -143,7 +157,8 @@ function RootNavigator() {
           name="menunggu-konfirmasi"
           options={{
             title: "Menunggu Konfirmasi",
-            headerBackTitle: "Back",
+            headerBackVisible: false,
+            gestureEnabled: false,
             headerStyle: { backgroundColor: "#FFFFFF" },
             headerShadowVisible: false,
             headerTintColor: "#B51F1F",
@@ -155,7 +170,8 @@ function RootNavigator() {
           name="pantau-pesanan"
           options={{
             title: "Pantau Pesanan",
-            headerBackTitle: "Back",
+            headerBackVisible: false,
+            gestureEnabled: false,
             headerStyle: { backgroundColor: "#FFFFFF" },
             headerShadowVisible: false,
             headerTintColor: "#B51F1F",

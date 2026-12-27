@@ -126,8 +126,39 @@ export async function updateOrderStatuses(
     .select("*")
     .single();
 
-  if (error || !data) {
-    throw new Error(error?.message || "Gagal memperbarui status pesanan.");
+  if (error) {
+    if (
+      "rejection_reason" in updates &&
+      (error.code === "PGRST204" ||
+        error.message.toLowerCase().includes("rejection_reason"))
+    ) {
+      const fallbackUpdates = { ...updates };
+      delete fallbackUpdates.rejection_reason;
+
+      const { data: retryData, error: retryError } = await supabase
+        .from("orders")
+        .update({
+          ...fallbackUpdates,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", orderId)
+        .select("*")
+        .single();
+
+      if (retryError || !retryData) {
+        throw new Error(
+          retryError?.message || "Gagal memperbarui status pesanan.",
+        );
+      }
+
+      return retryData as OrderRecord;
+    }
+
+    throw new Error(error.message || "Gagal memperbarui status pesanan.");
+  }
+
+  if (!data) {
+    throw new Error("Gagal memperbarui status pesanan.");
   }
 
   return data as OrderRecord;
