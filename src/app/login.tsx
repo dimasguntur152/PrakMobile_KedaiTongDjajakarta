@@ -94,7 +94,7 @@ export default function Login() {
         if (error) throw error;
 
         await strongVibration();
-        router.replace("/");
+        router.replace("/(tabs)/home");
       }
     } catch (error) {
       setMessage(

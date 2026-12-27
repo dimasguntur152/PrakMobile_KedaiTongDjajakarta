@@ -127,6 +127,7 @@ function RootNavigator() {
       </Stack.Protected>
 
       <Stack.Protected guard={!!session}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="index" options={{ headerShown: false }} />
 
         <Stack.Screen name="detail-pesanan" options={{ headerShown: false }} />
