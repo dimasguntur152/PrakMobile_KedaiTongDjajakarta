@@ -1,4 +1,3 @@
-import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -7,14 +6,15 @@ import {
   Modal,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+import { validateMenuData } from "../../services/coffeePromise";
 import { formatRupiah, getMenus } from "../../services/coffeeService";
+import { homeStyles as localStyles } from "../../styles";
 import type { CartItem, MenuItem } from "../../types/coffee";
 
 const CATEGORIES = ["Semua", "Kopi", "Non-Kopi", "Makanan", "Lain-lain"];
@@ -34,8 +34,9 @@ export default function HomeTab() {
     try {
       setLoadingMenu(true);
       setMenuError("");
-      const data = await getMenus();
-      setMenus(data);
+      const rawData = await getMenus();
+      const validData = await validateMenuData(rawData);
+      setMenus(validData);
     } catch (error) {
       setMenuError(
         error instanceof Error ? error.message : "Gagal memuat daftar menu.",
@@ -48,9 +49,10 @@ export default function HomeTab() {
   useEffect(() => {
     let active = true;
     getMenus()
-      .then((data) => {
+      .then((data) => validateMenuData(data))
+      .then((validMenus) => {
         if (active) {
-          setMenus(data);
+          setMenus(validMenus);
         }
       })
       .catch((error) => {
@@ -96,8 +98,7 @@ export default function HomeTab() {
     );
   }, [cart]);
 
-  async function addToCart(menu: MenuItem) {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  function addToCart(menu: MenuItem) {
     setCart((prev) => {
       const existing = prev.find((c) => c.menu.id === menu.id);
       if (existing) {
@@ -181,6 +182,7 @@ export default function HomeTab() {
         style={localStyles.scrollView}
         contentContainerStyle={localStyles.scrollContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
       >
         {/* Search Bar */}
         <View style={localStyles.searchWrapper}>
@@ -435,411 +437,3 @@ export default function HomeTab() {
     </SafeAreaView>
   );
 }
-
-const localStyles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1.5,
-    borderBottomColor: "#B51F1F",
-  },
-  brandRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    flex: 1,
-    marginRight: 10,
-  },
-  headerLogo: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    marginRight: 10,
-  },
-  brandName: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#111827",
-    flexShrink: 1,
-  },
-  headerActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  cartButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#C41E22",
-    borderRadius: 22,
-    paddingLeft: 12,
-    paddingRight: 6,
-    paddingVertical: 5,
-    gap: 8,
-  },
-  cartIconText: {
-    fontSize: 16,
-    color: "#FFFFFF",
-  },
-  cartBadge: {
-    minWidth: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 6,
-  },
-  cartBadgeText: {
-    color: "#C41E22",
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  scrollView: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 28,
-  },
-  searchWrapper: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 46,
-    marginBottom: 14,
-  },
-  searchIcon: {
-    fontSize: 15,
-    marginRight: 8,
-    color: "#6B7280",
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    color: "#111827",
-  },
-  clearText: {
-    fontSize: 14,
-    color: "#9CA3AF",
-    paddingLeft: 8,
-  },
-  categoryRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    paddingBottom: 10,
-  },
-  categoryChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-  },
-  categoryChipActive: {
-    backgroundColor: "#F59E0B",
-    borderColor: "#D97706",
-  },
-  categoryChipInactive: {
-    backgroundColor: "#FFFFFF",
-    borderColor: "#374151",
-  },
-  categoryChipText: {
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  categoryChipTextActive: {
-    color: "#111827",
-  },
-  categoryChipTextInactive: {
-    color: "#1F2937",
-  },
-  menuCountText: {
-    textAlign: "right",
-    fontSize: 12,
-    color: "#6B7280",
-    marginBottom: 12,
-  },
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-  },
-  card: {
-    width: "48.3%",
-    backgroundColor: "#FFFFFF",
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: "#B51F1F",
-    padding: 12,
-    marginBottom: 12,
-    justifyContent: "space-between",
-  },
-  cardImageWrapper: {
-    width: "100%",
-    height: 112,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 10,
-  },
-  cardImage: {
-    width: "100%",
-    height: "100%",
-  },
-  cardCategory: {
-    fontSize: 10,
-    fontWeight: "700",
-    color: "#6B7280",
-    letterSpacing: 0.6,
-    marginBottom: 4,
-  },
-  cardTitle: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#1F2937",
-    minHeight: 36,
-  },
-  cardFooter: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginTop: 10,
-  },
-  pricePill: {
-    backgroundColor: "#C41E22",
-    borderRadius: 14,
-    paddingHorizontal: 8,
-    paddingVertical: 5,
-  },
-  priceText: {
-    color: "#FFFFFF",
-    fontSize: 11,
-    fontWeight: "700",
-  },
-  addButton: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    borderWidth: 1.2,
-    borderColor: "#B51F1F",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#FFFFFF",
-  },
-  addButtonText: {
-    color: "#B51F1F",
-    fontSize: 18,
-    fontWeight: "500",
-    lineHeight: 20,
-  },
-  cardStepper: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-  },
-  stepperBtn: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 1.2,
-    borderColor: "#B51F1F",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#FFFFFF",
-  },
-  stepperBtnText: {
-    color: "#B51F1F",
-    fontSize: 14,
-    fontWeight: "700",
-    lineHeight: 16,
-  },
-  stepperQty: {
-    minWidth: 16,
-    textAlign: "center",
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#111827",
-  },
-  centerState: {
-    paddingVertical: 40,
-    alignItems: "center",
-  },
-  emptyText: {
-    color: "#6B7280",
-    fontSize: 14,
-  },
-  retryButton: {
-    marginTop: 12,
-    backgroundColor: "#C41E22",
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 8,
-  },
-  retryButtonText: {
-    color: "#FFFFFF",
-    fontWeight: "700",
-    fontSize: 13,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
-    justifyContent: "flex-end",
-  },
-  modalSheet: {
-    backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 28,
-    maxHeight: "80%",
-  },
-  modalHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: "#E5E7EB",
-  },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#111827",
-  },
-  modalClose: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#C41E22",
-  },
-  emptyCartBox: {
-    paddingVertical: 40,
-    alignItems: "center",
-  },
-  emptyCartText: {
-    fontSize: 14,
-    color: "#6B7280",
-  },
-  cartList: {
-    marginTop: 10,
-    maxHeight: 320,
-  },
-  cartItemRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
-  },
-  cartItemImage: {
-    width: 48,
-    height: 48,
-    borderRadius: 8,
-    marginRight: 12,
-  },
-  cartItemInfo: {
-    flex: 1,
-    marginRight: 8,
-  },
-  cartItemName: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#111827",
-  },
-  cartItemPrice: {
-    fontSize: 13,
-    color: "#C41E22",
-    fontWeight: "700",
-    marginTop: 2,
-  },
-  qtyControls: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  qtyBtn: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  qtyBtnText: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#111827",
-  },
-  qtyValue: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#111827",
-    minWidth: 18,
-    textAlign: "center",
-  },
-  modalFooter: {
-    marginTop: 14,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: "#E5E7EB",
-  },
-  totalRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: 14,
-  },
-  totalLabel: {
-    fontSize: 15,
-    fontWeight: "600",
-    color: "#374151",
-  },
-  totalPrice: {
-    fontSize: 18,
-    fontWeight: "700",
-    color: "#C41E22",
-  },
-  footerButtons: {
-    flexDirection: "row",
-    gap: 10,
-  },
-  clearCartBtn: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  clearCartBtnText: {
-    fontSize: 14,
-    fontWeight: "600",
-    color: "#374151",
-  },
-  checkoutBtn: {
-    flex: 2,
-    backgroundColor: "#C41E22",
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  checkoutBtnText: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: "#FFFFFF",
-  },
-});

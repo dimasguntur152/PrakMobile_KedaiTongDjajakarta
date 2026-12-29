@@ -1,26 +1,14 @@
 
-import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Pressable, Text, View } from "react-native";
 
 import { styles } from "../styles";
 
-async function strongVibration() {
-  for (let i = 0; i < 3; i++) {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-
-    if (i < 2) {
-      await new Promise((resolve) => setTimeout(resolve, 150));
-    }
-  }
-}
-
 export default function PesananBerhasil() {
   const router = useRouter();
   const { name } = useLocalSearchParams();
 
-  async function handleBackHome() {
-    await strongVibration();
+  function handleBackHome() {
     router.replace("/");
   }
 

@@ -10,7 +10,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   useWindowDimensions,
@@ -32,6 +31,7 @@ import {
   toggleMenuStatus,
 } from "../services/coffeeService";
 import { getAllOrders, updateOrderStatuses } from "../services/orderService";
+import { adminStyles as styles } from "../styles";
 import type { MenuItem } from "../types/coffee";
 import type { OrderRecord, OrderStatus } from "../types/order";
 
@@ -109,8 +109,12 @@ export default function AdminPanelScreen() {
         .catch(() => {});
     }
 
+    const channelSuffix = `${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 7)}`;
+
     const ordersChannel = supabase
-      .channel("admin-orders-realtime")
+      .channel(`admin-orders-realtime-${channelSuffix}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "orders" },
@@ -139,9 +143,6 @@ export default function AdminPanelScreen() {
                   customerName,
                 );
               }
-              await Haptics.notificationAsync(
-                Haptics.NotificationFeedbackType.Success,
-              );
             })().catch(() => {});
           }
         },
@@ -149,7 +150,7 @@ export default function AdminPanelScreen() {
       .subscribe();
 
     const menusChannel = supabase
-      .channel("admin-menus-realtime")
+      .channel(`admin-menus-realtime-${channelSuffix}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "menus" },
@@ -162,8 +163,8 @@ export default function AdminPanelScreen() {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(ordersChannel);
-      supabase.removeChannel(menusChannel);
+      void supabase.removeChannel(ordersChannel);
+      void supabase.removeChannel(menusChannel);
     };
   }, [loadData]);
 
@@ -529,6 +530,7 @@ export default function AdminPanelScreen() {
               style={styles.mainScroll}
               contentContainerStyle={styles.mainContent}
               showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
             >
               {/* TAB 1: STATUS MENU */}
               {activeTab === "status" && (
@@ -983,93 +985,101 @@ export default function AdminPanelScreen() {
         animationType="fade"
         onRequestClose={() => setMenuModalVisible(false)}
       >
-        <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>
-              {editingMenu ? "Ubah Menu" : "Tambah Menu"}
-            </Text>
+        <KeyboardAvoidingView
+          style={styles.modalOverlay}
+          behavior={Platform.OS === "ios" ? "padding" : "height"}
+        >
+          <View style={[styles.modalCard, { maxHeight: "88%" }]}>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
+              <Text style={styles.modalTitle}>
+                {editingMenu ? "Ubah Menu" : "Tambah Menu"}
+              </Text>
 
-            <Text style={styles.modalFieldLabel}>Nama Menu</Text>
-            <TextInput
-              style={styles.modalInput}
-              placeholder="Contoh: Kopi Susu Mantap"
-              placeholderTextColor="#9CA3AF"
-              value={formName}
-              onChangeText={setFormName}
-            />
+              <Text style={styles.modalFieldLabel}>Nama Menu</Text>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="Contoh: Kopi Susu Mantap"
+                placeholderTextColor="#9CA3AF"
+                value={formName}
+                onChangeText={setFormName}
+              />
 
-            <Text style={styles.modalFieldLabel}>Harga (Rp)</Text>
-            <TextInput
-              style={styles.modalInput}
-              placeholder="Contoh: 15000"
-              placeholderTextColor="#9CA3AF"
-              keyboardType="numeric"
-              value={formPrice}
-              onChangeText={setFormPrice}
-            />
+              <Text style={styles.modalFieldLabel}>Harga (Rp)</Text>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="Contoh: 15000"
+                placeholderTextColor="#9CA3AF"
+                keyboardType="numeric"
+                value={formPrice}
+                onChangeText={setFormPrice}
+              />
 
-            <Text style={styles.modalFieldLabel}>Kategori</Text>
-            <View style={styles.catChipRow}>
-              {CATEGORY_LIST.map((c) => (
-                <Pressable
-                  key={c.id}
-                  onPress={() => setFormCategoryId(c.id)}
-                  style={[
-                    styles.catChip,
-                    formCategoryId === c.id && styles.catChipActive,
-                  ]}
-                >
-                  <Text
+              <Text style={styles.modalFieldLabel}>Kategori</Text>
+              <View style={styles.catChipRow}>
+                {CATEGORY_LIST.map((c) => (
+                  <Pressable
+                    key={c.id}
+                    onPress={() => setFormCategoryId(c.id)}
                     style={[
-                      styles.catChipText,
-                      formCategoryId === c.id && styles.catChipTextActive,
+                      styles.catChip,
+                      formCategoryId === c.id && styles.catChipActive,
                     ]}
                   >
-                    {c.name}
+                    <Text
+                      style={[
+                        styles.catChipText,
+                        formCategoryId === c.id && styles.catChipTextActive,
+                      ]}
+                    >
+                      {c.name}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+
+              <Text style={styles.modalFieldLabel}>URL Gambar</Text>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="https://..."
+                placeholderTextColor="#9CA3AF"
+                autoCapitalize="none"
+                value={formImage}
+                onChangeText={setFormImage}
+              />
+
+              <Text style={styles.modalFieldLabel}>Deskripsi</Text>
+              <TextInput
+                style={[styles.modalInput, { height: 70, textAlignVertical: "top" }]}
+                placeholder="Masukkan deskripsi singkat menu"
+                placeholderTextColor="#9CA3AF"
+                multiline
+                value={formDesc}
+                onChangeText={setFormDesc}
+              />
+
+              <View style={styles.modalBtnRow}>
+                <Pressable
+                  onPress={() => setMenuModalVisible(false)}
+                  style={styles.modalCancelBtn}
+                >
+                  <Text style={styles.modalCancelText}>Batal</Text>
+                </Pressable>
+                <Pressable
+                  disabled={savingMenu}
+                  onPress={handleSaveMenu}
+                  style={styles.modalSaveBtn}
+                >
+                  <Text style={styles.modalSaveText}>
+                    {savingMenu ? "Menyimpan..." : "Simpan"}
                   </Text>
                 </Pressable>
-              ))}
-            </View>
-
-            <Text style={styles.modalFieldLabel}>URL Gambar</Text>
-            <TextInput
-              style={styles.modalInput}
-              placeholder="https://..."
-              placeholderTextColor="#9CA3AF"
-              autoCapitalize="none"
-              value={formImage}
-              onChangeText={setFormImage}
-            />
-
-            <Text style={styles.modalFieldLabel}>Deskripsi</Text>
-            <TextInput
-              style={[styles.modalInput, { height: 70, textAlignVertical: "top" }]}
-              placeholder="Masukkan deskripsi singkat menu"
-              placeholderTextColor="#9CA3AF"
-              multiline
-              value={formDesc}
-              onChangeText={setFormDesc}
-            />
-
-            <View style={styles.modalBtnRow}>
-              <Pressable
-                onPress={() => setMenuModalVisible(false)}
-                style={styles.modalCancelBtn}
-              >
-                <Text style={styles.modalCancelText}>Batal</Text>
-              </Pressable>
-              <Pressable
-                disabled={savingMenu}
-                onPress={handleSaveMenu}
-                style={styles.modalSaveBtn}
-              >
-                <Text style={styles.modalSaveText}>
-                  {savingMenu ? "Menyimpan..." : "Simpan"}
-                </Text>
-              </Pressable>
-            </View>
+              </View>
+            </ScrollView>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Modal Detail Item Pesanan */}
@@ -1231,435 +1241,3 @@ export default function AdminPanelScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#FAF8F5" },
-  desktopShell: { flex: 1, flexDirection: "row" },
-  mobileShell: { flex: 1, flexDirection: "column" },
-
-  sidebar: {
-    width: 220,
-    backgroundColor: "#FFFFFF",
-    borderRightWidth: 1,
-    borderRightColor: "#E5E7EB",
-    justifyContent: "space-between",
-    paddingVertical: 18,
-    paddingHorizontal: 14,
-  },
-  sidebarBrand: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    marginBottom: 22,
-    paddingHorizontal: 6,
-  },
-  brandLogo: { width: 38, height: 38, borderRadius: 19 },
-  brandLogoSmall: { width: 32, height: 32, borderRadius: 16 },
-  brandTitle: { fontSize: 15, fontWeight: "700", color: "#111827" },
-  brandTitleSmall: { fontSize: 14, fontWeight: "700", color: "#111827" },
-  brandSub: { fontSize: 10, fontWeight: "700", color: "#6B7280" },
-
-  navList: { gap: 6 },
-  navItem: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 10,
-  },
-  navItemActive: { backgroundColor: "#FEF2F2" },
-  navIcon: { fontSize: 15 },
-  navLabel: { fontSize: 14, fontWeight: "500", color: "#4B5563" },
-  navLabelActive: { color: "#B51F1F", fontWeight: "700" },
-
-  sidebarLogout: {
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#FECACA",
-    backgroundColor: "#FEF2F2",
-    alignItems: "center",
-  },
-  sidebarLogoutText: { color: "#B51F1F", fontSize: 14, fontWeight: "700" },
-
-  mobileHeaderWrapper: {
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1.5,
-    borderBottomColor: "#B51F1F",
-  },
-  mobileHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  mobileBrand: { flexDirection: "row", alignItems: "center", gap: 10 },
-  mobileHeaderActions: { flexDirection: "row", alignItems: "center", gap: 8 },
-  hamburgerBtn: {
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    borderRadius: 8,
-    width: 34,
-    height: 34,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  hamburgerText: { fontSize: 18, color: "#111827" },
-  logoutIconBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#FECACA",
-    backgroundColor: "#FEF2F2",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logoutIconText: { fontSize: 12, color: "#B51F1F", fontWeight: "700" },
-  mobileDropdown: {
-    paddingHorizontal: 14,
-    paddingBottom: 12,
-    borderTopWidth: 1,
-    borderTopColor: "#F3F4F6",
-    gap: 4,
-  },
-
-  mainArea: { flex: 1, backgroundColor: "#FAF8F5" },
-  desktopTopBar: {
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1,
-    borderBottomColor: "#E5E7EB",
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-  },
-  desktopTopBarTitle: { fontSize: 15, fontWeight: "700", color: "#111827" },
-  mainScroll: { flex: 1 },
-  mainContent: { padding: 18, paddingBottom: 32 },
-  centerBox: { flex: 1, alignItems: "center", justifyContent: "center" },
-
-  eyebrow: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#B51F1F",
-    letterSpacing: 0.8,
-  },
-  heading: { fontSize: 22, fontWeight: "700", color: "#111827", marginTop: 2 },
-  subheading: { fontSize: 13, color: "#6B7280", marginTop: 2, marginBottom: 14 },
-
-  statsRow: { flexDirection: "row", gap: 12, marginBottom: 16 },
-  statsCol: { flexDirection: "column" },
-  statCard: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E5B4B4",
-    borderRadius: 12,
-    padding: 14,
-  },
-  statLabel: { fontSize: 12, color: "#6B7280", fontWeight: "600" },
-  statValue: {
-    fontSize: 26,
-    fontWeight: "700",
-    color: "#111827",
-    marginVertical: 4,
-  },
-  statHint: { fontSize: 11, color: "#9CA3AF" },
-
-  panelCard: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    borderRadius: 14,
-    padding: 16,
-  },
-  panelHeaderRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 10,
-    marginBottom: 12,
-  },
-  panelTitle: { fontSize: 16, fontWeight: "700", color: "#111827" },
-  panelSub: { fontSize: 12, color: "#6B7280", marginTop: 2, marginBottom: 10 },
-
-  headerActionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
-  },
-  addMenuBtn: {
-    backgroundColor: "#F5C542",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: 20,
-  },
-  addMenuBtnText: { fontSize: 13, fontWeight: "700", color: "#111827" },
-  searchInput: {
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    minWidth: 180,
-    fontSize: 13,
-    backgroundColor: "#FFFFFF",
-  },
-
-  listRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: "#F3F4F6",
-  },
-  menuThumb: { width: 40, height: 40, borderRadius: 8, marginRight: 10 },
-  rowTitle: { fontSize: 14, fontWeight: "600", color: "#111827" },
-  rowSub: { fontSize: 12, color: "#6B7280", marginTop: 2 },
-  iconActions: { flexDirection: "row", gap: 6, marginLeft: 8 },
-  smallIconBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  smallIconText: { fontSize: 14, color: "#374151" },
-
-  pill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 14 },
-  pillGreen: { backgroundColor: "#DCFCE7" },
-  pillAmber: { backgroundColor: "#FEF3C7" },
-  pillRed: { backgroundColor: "#FEE2E2" },
-  pillText: { fontSize: 11, fontWeight: "700" },
-  pillTextGreen: { color: "#15803D" },
-  pillTextAmber: { color: "#B45309" },
-  pillTextRed: { color: "#B91C1C" },
-
-  emptyOrdersText: { textAlign: "center", color: "#6B7280", paddingVertical: 24 },
-  tableWrapper: { minWidth: 880 },
-  tableHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "#FAF8F5",
-    paddingVertical: 10,
-    paddingHorizontal: 10,
-    borderTopWidth: 1,
-    borderBottomWidth: 1,
-    borderColor: "#E5E7EB",
-  },
-  th: {
-    fontSize: 11,
-    fontWeight: "700",
-    color: "#6B7280",
-    letterSpacing: 0.4,
-  },
-  tableRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 12,
-    paddingHorizontal: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
-  },
-  colPesanan: { width: 105, paddingRight: 8 },
-  colCustomer: { width: 140, paddingRight: 8 },
-  colRingkasan: { width: 185, paddingRight: 8 },
-  colTotal: { width: 95, paddingRight: 8 },
-  colBukti: { width: 100, paddingRight: 8, alignItems: "flex-start" },
-  colPembayaran: { width: 100, paddingRight: 8, alignItems: "flex-start" },
-  colStatus: { width: 110, paddingRight: 8, alignItems: "flex-start" },
-  colAksi: { width: 150, alignItems: "flex-start" },
-  tableActionGroup: { flexDirection: "row", flexWrap: "wrap", gap: 6 },
-  orderSummaryCell: { fontSize: 12, color: "#374151", marginBottom: 2 },
-  orderNumber: { fontSize: 13, fontWeight: "700", color: "#111827" },
-  orderMethod: { fontSize: 11, color: "#6B7280" },
-  orderCustomer: { fontSize: 13, fontWeight: "700", color: "#111827" },
-  orderEmail: { fontSize: 11, color: "#6B7280" },
-  orderTotal: { fontSize: 13, fontWeight: "700", color: "#111827" },
-  linkBadgeText: { fontSize: 12, fontWeight: "700", color: "#B51F1F" },
-  proofBadge: {
-    backgroundColor: "#FEF3C7",
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-  },
-  proofBadgeText: { fontSize: 11, fontWeight: "700", color: "#B45309" },
-  actionBtnPrimary: {
-    backgroundColor: "#15803D",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  actionBtnAmber: {
-    backgroundColor: "#D97706",
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  actionBtnText: { color: "#FFFFFF", fontSize: 11, fontWeight: "700" },
-  proofActionRow: {
-    flexDirection: "row",
-    gap: 10,
-    marginTop: 14,
-  },
-  modalVerifyBtn: {
-    backgroundColor: "#15803D",
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-  modalRejectBtn: {
-    backgroundColor: "#B51F1F",
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: "center",
-  },
-
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.45)",
-    justifyContent: "center",
-    padding: 20,
-  },
-  modalCard: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    padding: 18,
-    maxWidth: 480,
-    width: "100%",
-    alignSelf: "center",
-  },
-  modalTitle: { fontSize: 17, fontWeight: "700", color: "#111827", marginBottom: 12 },
-  modalHeaderRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
-    marginBottom: 12,
-  },
-  modalCloseBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    backgroundColor: "#F9FAFB",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  modalCloseBtnText: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#374151",
-  },
-  rejectReasonInput: {
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    minHeight: 72,
-    fontSize: 13,
-    color: "#111827",
-    backgroundColor: "#FFFFFF",
-    textAlignVertical: "top",
-  },
-  proofStatusNoteGreen: {
-    marginTop: 12,
-    backgroundColor: "#DCFCE7",
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    alignItems: "center",
-  },
-  proofStatusNoteGreenText: {
-    color: "#15803D",
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  proofStatusNoteRed: {
-    marginTop: 12,
-    backgroundColor: "#FEE2E2",
-    borderRadius: 10,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-  },
-  proofStatusNoteRedText: {
-    color: "#B91C1C",
-    fontSize: 13,
-    fontWeight: "700",
-    textAlign: "center",
-  },
-  proofStatusReasonText: {
-    color: "#7F1D1D",
-    fontSize: 12,
-    marginTop: 4,
-    textAlign: "center",
-  },
-  modalFieldLabel: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#374151",
-    marginBottom: 4,
-  },
-  modalInput: {
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: "#111827",
-    backgroundColor: "#FFFFFF",
-    marginBottom: 10,
-  },
-  catChipRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginBottom: 10 },
-  catChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-  },
-  catChipActive: { backgroundColor: "#B51F1F", borderColor: "#B51F1F" },
-  catChipText: { fontSize: 12, color: "#374151" },
-  catChipTextActive: { color: "#FFFFFF", fontWeight: "700" },
-  modalBtnRow: { flexDirection: "row", gap: 10, marginTop: 6 },
-  modalCancelBtn: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: "#D1D5DB",
-    borderRadius: 10,
-    paddingVertical: 11,
-    alignItems: "center",
-  },
-  modalCancelText: { fontWeight: "600", color: "#374151" },
-  modalSaveBtn: {
-    flex: 1,
-    backgroundColor: "#B51F1F",
-    borderRadius: 10,
-    paddingVertical: 11,
-    alignItems: "center",
-  },
-  modalSaveText: { fontWeight: "700", color: "#FFFFFF" },
-  detailItemRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
-  },
-  proofImageModal: {
-    width: "100%",
-    height: 280,
-    marginTop: 10,
-    borderRadius: 10,
-    backgroundColor: "#F9FAFB",
-  },
-});

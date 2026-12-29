@@ -19,10 +19,3 @@ export interface CartItem {
   menu: MenuItem;
   quantity: number;
 }
-
-export interface Coffee {
-  id: number;
-  name: string;
-  type: string;
-  price: number;
-}

@@ -1,7 +1,9 @@
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 import MapView, { Marker } from 'react-native-maps';
+
+import { lokasiStyles as styles } from '../styles';
 
 // Koordinat lokasi Kedai (Contoh: Area UMM)
 const KEDAI_LATITUDE = -7.921234; 
@@ -24,7 +26,7 @@ export default function LokasiKedaiScreen() {
       try {
         let currentLocation = await Location.getCurrentPositionAsync({});
         setLocation(currentLocation.coords);
-      } catch (error) {
+      } catch {
         setErrorMsg('Gagal mengambil lokasi. Pastikan GPS HP menyala.');
       }
     })();
@@ -78,25 +80,3 @@ export default function LokasiKedaiScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
-  headerDivider: { height: 1.5, backgroundColor: "#B51F1F", width: "100%" },
-  map: { width: '100%', height: '65%' },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 20, backgroundColor: '#FFFFFF' },
-  errorText: { color: 'red', textAlign: 'center', fontSize: 16 },
-  infoBox: {
-    flex: 1,
-    backgroundColor: '#FFFFFF',
-    padding: 20,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    borderTopWidth: 1.5,
-    borderLeftWidth: 1.5,
-    borderRightWidth: 1.5,
-    borderColor: '#B51F1F',
-    marginTop: -20,
-    elevation: 5,
-  },
-  title: { fontWeight: 'bold', fontSize: 16, marginBottom: 5, color: '#B51F1F' },
-});

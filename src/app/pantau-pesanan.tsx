@@ -1,11 +1,9 @@
-import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -17,17 +15,8 @@ import {
 } from "../lib/notifications";
 import { supabase } from "../lib/supabase";
 import { getOrderById } from "../services/orderService";
+import { pantauStyles as styles } from "../styles";
 import type { OrderRecord, OrderStatus } from "../types/order";
-
-async function strongVibration() {
-  for (let i = 0; i < 3; i++) {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-
-    if (i < 2) {
-      await new Promise((resolve) => setTimeout(resolve, 150));
-    }
-  }
-}
 
 export default function PantauPesananScreen() {
   const router = useRouter();
@@ -49,10 +38,6 @@ export default function PantauPesananScreen() {
 
       if (nextOrder.order_status === "selesai" && !completedRef.current) {
         completedRef.current = true;
-        await strongVibration();
-        await Haptics.notificationAsync(
-          Haptics.NotificationFeedbackType.Success,
-        );
 
         const granted = await ensureNotificationPermission();
         if (granted) {
@@ -88,8 +73,12 @@ export default function PantauPesananScreen() {
 
     fetchOrder();
 
+    const channelName = `order-status-${orderId}-${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 7)}`;
+
     const channel = supabase
-      .channel(`order-status-${orderId}`)
+      .channel(channelName)
       .on(
         "postgres_changes",
         {
@@ -111,7 +100,7 @@ export default function PantauPesananScreen() {
     return () => {
       active = false;
       clearInterval(interval);
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
   }, [orderId, handleOrderUpdate]);
 
@@ -234,9 +223,6 @@ export default function PantauPesananScreen() {
 
         {!isCancelled && (
           <View style={styles.homeFooter}>
-            <Text style={styles.activityHint}>
-              Ingin melihat status pesanan lagi? Buka menu Aktivitas.
-            </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => router.replace("/(tabs)/home")}
@@ -250,134 +236,3 @@ export default function PantauPesananScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrapper: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  headerDivider: {
-    height: 1.5,
-    backgroundColor: "#B51F1F",
-    width: "100%",
-  },
-  container: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  content: {
-    padding: 20,
-    paddingBottom: 32,
-  },
-  statusCard: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.5,
-    borderColor: "#B51F1F",
-    borderRadius: 16,
-    padding: 20,
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  statusBadge: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 20,
-    marginBottom: 12,
-  },
-  statusBadgePending: {
-    backgroundColor: "#FEF3C7",
-  },
-  statusBadgeReady: {
-    backgroundColor: "#DCFCE7",
-  },
-  statusBadgeCancel: {
-    backgroundColor: "#FEE2E2",
-  },
-  statusBadgeText: {
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  statusBadgeTextPending: {
-    color: "#B45309",
-  },
-  statusBadgeTextReady: {
-    color: "#15803D",
-  },
-  statusBadgeTextCancel: {
-    color: "#B91C1C",
-  },
-  statusTitle: {
-    fontSize: 19,
-    fontWeight: "700",
-    color: "#111827",
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  statusDesc: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: "#4B5563",
-    textAlign: "center",
-  },
-  infoCard: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.5,
-    borderColor: "#B51F1F",
-    borderRadius: 16,
-    padding: 18,
-    marginBottom: 22,
-  },
-  infoTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#111827",
-    marginBottom: 12,
-  },
-  infoRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 7,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
-    gap: 12,
-  },
-  infoLabel: {
-    fontSize: 13,
-    color: "#6B7280",
-  },
-  infoValue: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#111827",
-    flexShrink: 1,
-    textAlign: "right",
-  },
-  homeButton: {
-    marginTop: 16,
-    backgroundColor: "#B51F1F",
-    borderRadius: 10,
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-  },
-  buttonText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  homeFooter: {
-    alignItems: "center",
-    gap: 10,
-  },
-  activityHint: {
-    fontSize: 13,
-    color: "#6B7280",
-    textAlign: "center",
-  },
-  homeButtonFull: {
-    width: "100%",
-    backgroundColor: "#B51F1F",
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-});

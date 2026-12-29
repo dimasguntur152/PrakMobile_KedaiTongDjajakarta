@@ -6,7 +6,6 @@ import { useState } from "react";
 import {
   Alert,
   Platform,
-  StyleSheet,
   Text,
   TouchableOpacity,
   View,
@@ -14,6 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../contexts/AuthContext";
 import { supabase } from "../lib/supabase";
+import { pushStyles as styles } from "../styles";
 
 export default function PushTokenScreen() {
   const { user } = useAuth();
@@ -27,7 +27,7 @@ export default function PushTokenScreen() {
       if (Platform.OS === "android") {
         await Notifications.setNotificationChannelAsync("default", {
           name: "default",
-          importance: Notifications.AndroidImportance.MAX,
+          importance: 5 as Notifications.AndroidImportance,
           vibrationPattern: [0, 250, 250, 250],
           lightColor: "#FF231F7C",
         });
@@ -151,48 +151,3 @@ export default function PushTokenScreen() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: "#FFFFFF" },
-  headerDivider: { height: 1.5, backgroundColor: "#B51F1F", width: "100%" },
-  container: { flex: 1, padding: 24, justifyContent: "center" },
-  icon: { fontSize: 48, textAlign: "center", marginBottom: 8 },
-  title: {
-    fontSize: 24,
-    fontWeight: "bold",
-    color: "#B51F1F",
-    textAlign: "center",
-    marginBottom: 6,
-  },
-  subtitle: {
-    fontSize: 13,
-    color: "#6B3A24",
-    textAlign: "center",
-    marginBottom: 20,
-  },
-  tokenBox: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 16,
-    marginBottom: 16,
-    borderWidth: 1.5,
-    borderColor: "#B51F1F",
-  },
-  tokenLabel: {
-    fontSize: 11,
-    fontWeight: "bold",
-    color: "#B51F1F",
-    marginBottom: 6,
-  },
-  tokenText: { fontSize: 12, color: "#333" },
-  button: {
-    backgroundColor: "#B51F1F",
-    padding: 14,
-    borderRadius: 10,
-    alignItems: "center",
-    marginBottom: 10,
-  },
-  saveButton: { backgroundColor: "#D9822B" },
-  buttonText: { color: "#FFFFFF", fontWeight: "bold", fontSize: 14 },
-  disabled: { opacity: 0.6 },
-});

@@ -4,13 +4,13 @@ import {
   ActivityIndicator,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
 
 import { supabase } from "../lib/supabase";
 import { getOrderById } from "../services/orderService";
+import { menungguStyles as styles } from "../styles";
 import type { OrderRecord } from "../types/order";
 
 export default function MenungguKonfirmasiScreen() {
@@ -72,8 +72,12 @@ export default function MenungguKonfirmasiScreen() {
 
     checkOrder();
 
+    const channelName = `order-payment-${orderId}-${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 7)}`;
+
     const channel = supabase
-      .channel(`order-payment-${orderId}`)
+      .channel(channelName)
       .on(
         "postgres_changes",
         {
@@ -95,7 +99,7 @@ export default function MenungguKonfirmasiScreen() {
     return () => {
       active = false;
       clearInterval(interval);
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
   }, [orderId, handleOrderUpdate]);
 
@@ -192,128 +196,3 @@ export default function MenungguKonfirmasiScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrapper: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  headerDivider: {
-    height: 1.5,
-    backgroundColor: "#B51F1F",
-    width: "100%",
-  },
-  container: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  content: {
-    padding: 20,
-    paddingBottom: 32,
-  },
-  card: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.5,
-    borderColor: "#B51F1F",
-    borderRadius: 16,
-    padding: 22,
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  badge: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 20,
-    marginBottom: 12,
-  },
-  badgePending: {
-    backgroundColor: "#FEF3C7",
-  },
-  badgeCancel: {
-    backgroundColor: "#FEE2E2",
-  },
-  badgeTextPending: {
-    color: "#B45309",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  badgeTextCancel: {
-    color: "#B91C1C",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  title: {
-    fontSize: 19,
-    fontWeight: "700",
-    color: "#111827",
-    textAlign: "center",
-    marginBottom: 8,
-  },
-  desc: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: "#4B5563",
-    textAlign: "center",
-  },
-  homeButton: {
-    marginTop: 18,
-    backgroundColor: "#B51F1F",
-    borderRadius: 10,
-    paddingVertical: 13,
-    paddingHorizontal: 22,
-  },
-  homeButtonText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  infoCard: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.5,
-    borderColor: "#B51F1F",
-    borderRadius: 16,
-    padding: 18,
-  },
-  infoTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#111827",
-    marginBottom: 12,
-  },
-  infoRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    paddingVertical: 7,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
-    gap: 12,
-  },
-  infoLabel: {
-    fontSize: 13,
-    color: "#6B7280",
-  },
-  infoValue: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#111827",
-    flexShrink: 1,
-    textAlign: "right",
-  },
-  homeFooter: {
-    marginTop: 18,
-    alignItems: "center",
-    gap: 10,
-  },
-  activityHint: {
-    fontSize: 13,
-    color: "#6B7280",
-    textAlign: "center",
-  },
-  homeButtonFull: {
-    width: "100%",
-    backgroundColor: "#B51F1F",
-    borderRadius: 10,
-    paddingVertical: 14,
-    alignItems: "center",
-  },
-});

@@ -2,31 +2,49 @@ import { DEFAULT_MENUS } from "../data/defaultMenus";
 import { supabase } from "../lib/supabase";
 import type { MenuItem } from "../types/coffee";
 
+const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || "";
+const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || "";
+
+function mapMenuRow(row: any): MenuItem {
+  return {
+    id: Number(row.id),
+    category_id: Number(row.category_id),
+    name: String(row.name),
+    description: String(row.description ?? ""),
+    price: Number(row.price),
+    image: String(row.image),
+    label: row.label ?? null,
+    status: String(row.status ?? "active"),
+    category: Array.isArray(row.category)
+      ? row.category[0] ?? { id: Number(row.category_id), name: "Lain-lain" }
+      : row.category ?? { id: Number(row.category_id), name: "Lain-lain" },
+  };
+}
+
 export async function getMenus(): Promise<MenuItem[]> {
   try {
-    const { data, error } = await supabase
-      .from("menus")
-      .select("id, category_id, name, description, price, image, label, status, category:categories(id, name)")
-      .eq("status", "active")
-      .order("id", { ascending: true });
+    const endpoint = `${supabaseUrl}/rest/v1/menus?select=id,category_id,name,description,price,image,label,status,category:categories(id,name)&status=eq.active&order=id.asc`;
 
-    if (error || !data || data.length === 0) {
+    const response = await fetch(endpoint, {
+      method: "GET",
+      headers: {
+        apikey: supabaseAnonKey,
+        Authorization: `Bearer ${supabaseAnonKey}`,
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!response.ok) {
       return DEFAULT_MENUS;
     }
 
-    return data.map((row: any) => ({
-      id: Number(row.id),
-      category_id: Number(row.category_id),
-      name: String(row.name),
-      description: String(row.description ?? ""),
-      price: Number(row.price),
-      image: String(row.image),
-      label: row.label ?? null,
-      status: String(row.status ?? "active"),
-      category: Array.isArray(row.category)
-        ? row.category[0] ?? { id: Number(row.category_id), name: "Lain-lain" }
-        : row.category ?? { id: Number(row.category_id), name: "Lain-lain" },
-    }));
+    const data: unknown = await response.json();
+
+    if (!Array.isArray(data) || data.length === 0) {
+      return DEFAULT_MENUS;
+    }
+
+    return data.map(mapMenuRow);
   } catch {
     return DEFAULT_MENUS;
   }
@@ -43,19 +61,7 @@ export async function getAllMenusForAdmin(): Promise<MenuItem[]> {
       return DEFAULT_MENUS;
     }
 
-    return data.map((row: any) => ({
-      id: Number(row.id),
-      category_id: Number(row.category_id),
-      name: String(row.name),
-      description: String(row.description ?? ""),
-      price: Number(row.price),
-      image: String(row.image),
-      label: row.label ?? null,
-      status: String(row.status ?? "active"),
-      category: Array.isArray(row.category)
-        ? row.category[0] ?? { id: Number(row.category_id), name: "Lain-lain" }
-        : row.category ?? { id: Number(row.category_id), name: "Lain-lain" },
-    }));
+    return data.map(mapMenuRow);
   } catch {
     return DEFAULT_MENUS;
   }

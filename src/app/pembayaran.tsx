@@ -1,4 +1,3 @@
-import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter, type Href } from "expo-router";
 import { useMemo, useState } from "react";
@@ -8,29 +7,19 @@ import {
   Image,
   Pressable,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
 
 import { useAuth } from "../contexts/AuthContext";
 import { createOrder, uploadPaymentProof } from "../services/orderService";
+import { pembayaranStyles as styles } from "../styles";
 import type { OrderItem } from "../types/order";
 
 interface UploadedProof {
   name: string;
   uri: string;
   mimeType?: string;
-}
-
-async function strongVibration() {
-  for (let i = 0; i < 3; i++) {
-    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-
-    if (i < 2) {
-      await new Promise((resolve) => setTimeout(resolve, 150));
-    }
-  }
 }
 
 export default function PembayaranScreen() {
@@ -115,7 +104,6 @@ export default function PembayaranScreen() {
 
     try {
       setSubmitting(true);
-      await strongVibration();
 
       const customerName =
         user.user_metadata?.callsign ||
@@ -248,138 +236,3 @@ export default function PembayaranScreen() {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  wrapper: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  headerDivider: {
-    height: 1.5,
-    backgroundColor: "#B51F1F",
-    width: "100%",
-  },
-  container: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  content: {
-    padding: 20,
-    paddingBottom: 32,
-  },
-  totalCard: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.5,
-    borderColor: "#B51F1F",
-    borderRadius: 16,
-    padding: 18,
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  totalLabel: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#6B7280",
-  },
-  totalPrice: {
-    fontSize: 26,
-    fontWeight: "700",
-    color: "#B51F1F",
-    marginTop: 4,
-  },
-  orderSummary: {
-    fontSize: 13,
-    color: "#374151",
-    marginTop: 4,
-  },
-  qrisCard: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.5,
-    borderColor: "#B51F1F",
-    borderRadius: 16,
-    padding: 18,
-    alignItems: "center",
-    marginBottom: 16,
-  },
-  cardTitle: {
-    fontSize: 16,
-    fontWeight: "700",
-    color: "#111827",
-    marginBottom: 4,
-    textAlign: "center",
-  },
-  cardSubtitle: {
-    fontSize: 13,
-    color: "#6B7280",
-    textAlign: "center",
-    marginBottom: 14,
-  },
-  qrisImageBox: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-    padding: 10,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  qrisImage: {
-    width: 220,
-    height: 220,
-  },
-  uploadCard: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.5,
-    borderColor: "#B51F1F",
-    borderRadius: 16,
-    padding: 18,
-    marginBottom: 20,
-  },
-  uploadButton: {
-    borderWidth: 1.5,
-    borderColor: "#B51F1F",
-    borderStyle: "dashed",
-    borderRadius: 12,
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-    alignItems: "center",
-    backgroundColor: "#FEF2F2",
-  },
-  uploadButtonText: {
-    color: "#B51F1F",
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  proofBox: {
-    marginTop: 14,
-    alignItems: "center",
-    gap: 8,
-  },
-  proofPreview: {
-    width: 120,
-    height: 120,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#E5E7EB",
-  },
-  proofFileName: {
-    fontSize: 13,
-    color: "#2E9B57",
-    fontWeight: "600",
-    textAlign: "center",
-  },
-  confirmButton: {
-    backgroundColor: "#B51F1F",
-    borderRadius: 12,
-    paddingVertical: 15,
-    alignItems: "center",
-  },
-  confirmButtonText: {
-    color: "#FFFFFF",
-    fontSize: 15,
-    fontWeight: "700",
-  },
-  disabled: {
-    opacity: 0.6,
-  },
-});

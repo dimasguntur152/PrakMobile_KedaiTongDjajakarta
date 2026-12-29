@@ -17,7 +17,7 @@ export async function setupNotificationChannel() {
   if (Platform.OS === "android") {
     await Notifications.setNotificationChannelAsync("default", {
       name: "default",
-      importance: Notifications.AndroidImportance.MAX,
+      importance: 5 as Notifications.AndroidImportance,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: "#FF231F7C",
       sound: "default",
@@ -46,7 +46,7 @@ export async function scheduleNewOrderAdminNotification(
       title: "Pesanan Baru Masuk!",
       body: `Pesanan ${orderNumber} dari ${customerName} sudah mengirim bukti pembayaran.`,
       sound: true,
-      data: { screen: "/admin", tab: "menu" },
+      data: { screen: "/admin", tab: "orders" },
     },
     trigger: null,
   });

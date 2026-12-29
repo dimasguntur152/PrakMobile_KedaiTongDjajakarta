@@ -6,7 +6,6 @@ import {
   Pressable,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   Text,
   View,
 } from "react-native";
@@ -16,6 +15,7 @@ import { useAuth } from "../../contexts/AuthContext";
 import { supabase } from "../../lib/supabase";
 import { formatRupiah } from "../../services/coffeeService";
 import { getMyOrders } from "../../services/orderService";
+import { activityStyles as styles } from "../../styles";
 import type { OrderRecord } from "../../types/order";
 
 function getStatusLabel(status: OrderRecord["order_status"]): string {
@@ -70,8 +70,12 @@ export default function ActivityTab() {
   useEffect(() => {
     if (!user) return;
 
+    const channelName = `my-orders-${user.id}-${Date.now()}-${Math.random()
+      .toString(36)
+      .slice(2, 7)}`;
+
     const channel = supabase
-      .channel(`my-orders-${user.id}`)
+      .channel(channelName)
       .on(
         "postgres_changes",
         {
@@ -87,7 +91,7 @@ export default function ActivityTab() {
       .subscribe();
 
     return () => {
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
   }, [user, loadOrders]);
 
@@ -253,160 +257,3 @@ export default function ActivityTab() {
     </SafeAreaView>
   );
 }
-
-const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-  },
-  header: {
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    backgroundColor: "#FFFFFF",
-    borderBottomWidth: 1.5,
-    borderBottomColor: "#B51F1F",
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: "700",
-    color: "#111827",
-  },
-  scrollContent: {
-    padding: 20,
-    paddingBottom: 32,
-    flexGrow: 1,
-  },
-  centerBox: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingVertical: 50,
-  },
-  emptyCard: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.5,
-    borderColor: "#B51F1F",
-    borderRadius: 14,
-    padding: 20,
-  },
-  emptyTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-    color: "#111827",
-  },
-  emptyDesc: {
-    fontSize: 14,
-    lineHeight: 20,
-    color: "#4B5563",
-    marginTop: 8,
-  },
-  menuButton: {
-    alignSelf: "flex-start",
-    backgroundColor: "#B51F1F",
-    paddingVertical: 11,
-    paddingHorizontal: 18,
-    borderRadius: 8,
-    marginTop: 16,
-  },
-  menuButtonText: {
-    color: "#FFFFFF",
-    fontSize: 14,
-    fontWeight: "700",
-  },
-  orderCard: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.5,
-    borderColor: "#B51F1F",
-    borderRadius: 14,
-    padding: 16,
-    marginBottom: 14,
-  },
-  orderHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "flex-start",
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: "#F3F4F6",
-    gap: 8,
-  },
-  orderNumber: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#111827",
-  },
-  orderDate: {
-    fontSize: 12,
-    color: "#6B7280",
-    marginTop: 2,
-  },
-  statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 14,
-  },
-  badgeGreen: { backgroundColor: "#DCFCE7" },
-  badgeAmber: { backgroundColor: "#FEF3C7" },
-  badgeRed: { backgroundColor: "#FEE2E2" },
-  statusText: { fontSize: 11, fontWeight: "700" },
-  textGreen: { color: "#15803D" },
-  textAmber: { color: "#B45309" },
-  textRed: { color: "#B91C1C" },
-  itemsBox: {
-    paddingVertical: 10,
-    gap: 8,
-  },
-  itemRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  itemImage: {
-    width: 38,
-    height: 38,
-    borderRadius: 8,
-    backgroundColor: "#F9FAFB",
-  },
-  itemName: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: "#111827",
-  },
-  itemMeta: {
-    fontSize: 12,
-    color: "#6B7280",
-  },
-  itemSubtotal: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#111827",
-  },
-  orderFooter: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: "#F3F4F6",
-  },
-  totalLabel: {
-    fontSize: 11,
-    color: "#6B7280",
-  },
-  totalValue: {
-    fontSize: 15,
-    fontWeight: "700",
-    color: "#B51F1F",
-  },
-  trackButton: {
-    backgroundColor: "#B51F1F",
-    paddingHorizontal: 14,
-    paddingVertical: 9,
-    borderRadius: 8,
-  },
-  trackButtonText: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-});
