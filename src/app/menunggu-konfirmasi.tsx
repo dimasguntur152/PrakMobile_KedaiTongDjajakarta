@@ -180,9 +180,6 @@ export default function MenungguKonfirmasiScreen() {
 
         {!cancelled && (
           <View style={styles.homeFooter}>
-            <Text style={styles.activityHint}>
-              Ingin melihat status pesanan lagi? Buka menu Aktivitas.
-            </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => router.replace("/(tabs)/home")}
