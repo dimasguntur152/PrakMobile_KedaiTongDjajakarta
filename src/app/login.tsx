@@ -1,6 +1,7 @@
 
 import * as Haptics from "expo-haptics";
 import { useRouter, type Href } from "expo-router";
+import { SymbolView } from "expo-symbols";
 import { useState } from "react";
 import {
   ActivityIndicator,
@@ -31,6 +32,7 @@ export default function Login() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [callsign, setCallsign] = useState("");
   const [isRegistering, setIsRegistering] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -121,6 +123,7 @@ export default function Login() {
     setIsRegistering(!isRegistering);
     setMessage("");
     setPassword("");
+    setShowPassword(false);
     setCallsign("");
   }
 
@@ -172,14 +175,40 @@ export default function Login() {
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Password</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Masukkan password"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              editable={!loading}
-            />
+            <View style={styles.passwordContainer}>
+              <TextInput
+                style={styles.passwordInput}
+                placeholder="Masukkan password"
+                placeholderTextColor="#9CA3AF"
+                value={password}
+                onChangeText={setPassword}
+                secureTextEntry={!showPassword}
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!loading}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  showPassword ? "Sembunyikan password" : "Lihat password"
+                }
+                onPress={() => setShowPassword((prev) => !prev)}
+                disabled={loading}
+                style={styles.eyeButton}
+                hitSlop={8}
+              >
+                <SymbolView
+                  name={showPassword ? "eye.slash" : "eye"}
+                  size={20}
+                  tintColor="#6B7280"
+                  fallback={
+                    <Text style={{ fontSize: 16, color: "#6B7280" }}>
+                      {showPassword ? "🙈" : "👁"}
+                    </Text>
+                  }
+                />
+              </Pressable>
+            </View>
           </View>
 
           {message !== "" && (

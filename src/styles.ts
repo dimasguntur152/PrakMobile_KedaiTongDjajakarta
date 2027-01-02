@@ -333,7 +333,32 @@ export const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 12,
     fontSize: 15,
+    color: "#111827",
     backgroundColor: "#FFFFFF",
+  },
+
+  passwordContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#D8D0C6",
+    borderRadius: 8,
+    backgroundColor: "#FFFFFF",
+    paddingRight: 8,
+  },
+
+  passwordInput: {
+    flex: 1,
+    padding: 12,
+    fontSize: 15,
+    color: "#111827",
+  },
+
+  eyeButton: {
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   message: {
